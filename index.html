@@ -2407,7 +2407,11 @@
         if (timerRemaining <= 0) {
           timerRemaining = 0;
           timerActive = false;
-          updateTimerUI();
+          timerPresetIdx = 0;
+          const badge = document.getElementById('timer-badge');
+          const btnLabel = document.getElementById('timer-btn-label');
+          if (badge) badge.classList.add('hidden');
+          if (btnLabel) btnLabel.textContent = '一炷香';
           playSingingBowlSound(0.95, 196);
           const { horizonY } = getSceneMetrics();
           waves.push(new WaterWave(W * 0.5, horizonY, true, 1.8));
