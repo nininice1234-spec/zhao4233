@@ -1,0 +1,2570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0B1520">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="照见">
+  <title>照见 · 水月观心禅境</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.json">
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: #0B1520;
+      color: #ECF2F7;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .font-serif-sc {
+      font-family: "Songti SC", "Noto Serif SC", "STSong", "华文宋体", "SimSun", Georgia, serif;
+    }
+
+    #zen-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .zen-glass {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(206, 228, 246, 0.16);
+      background: rgba(12, 24, 38, 0.46);
+      color: #ECF2F7;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+      transition: background-color 0.6s ease, border-color 0.6s ease, opacity 0.65s ease, transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .zen-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(10px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 顶部区域：手机竖屏两层轻盈排布，宽屏自动左右展开 */
+    #top-ui {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 14px) 0 calc(var(--safe-left) + 14px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .top-row-main {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      pointer-events: auto;
+      max-width: 100%;
+    }
+
+    .brand-pill {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 0.26em;
+    }
+
+    .brand-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(253, 230, 138, 0.85);
+      box-shadow: 0 0 8px rgba(253, 230, 138, 0.8);
+    }
+
+    .mode-nav {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 999px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: rgba(232, 238, 244, 0.72);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .mode-btn .label-full { display: none; }
+    .mode-btn .label-short { display: inline; }
+
+    .top-row-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      pointer-events: auto;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+    }
+
+    #stage-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      transition: background-color 0.7s ease;
+    }
+
+    .status-sep {
+      opacity: 0.28;
+    }
+
+    #stat-label {
+      opacity: 0.82;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+
+    .timer-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(252, 211, 77, 0.9);
+      animation: softBlink 2.2s ease-in-out infinite;
+    }
+
+    @keyframes softBlink {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    .guide-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .guide-btn:active,
+    .dock-btn:active,
+    .timer-badge:active,
+    #exit-zen-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* 修行小笺说明浮卡 */
+    #guide-card {
+      position: fixed;
+      top: calc(var(--safe-top) + 92px);
+      right: calc(var(--safe-right) + 14px);
+      left: calc(var(--safe-left) + 14px);
+      max-width: 320px;
+      margin-left: auto;
+      z-index: 30;
+      border-radius: 18px;
+      padding: 16px 18px;
+      font-size: 12px;
+      line-height: 1.72;
+    }
+
+    .guide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .guide-title {
+      font-size: 14px;
+      letter-spacing: 0.22em;
+    }
+
+    .guide-close {
+      border: none;
+      background: transparent;
+      color: inherit;
+      opacity: 0.65;
+      font-size: 18px;
+      line-height: 1;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+
+    .guide-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      opacity: 0.9;
+    }
+
+    .guide-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .guide-star {
+      color: rgba(253, 230, 138, 0.75);
+      margin-top: 1px;
+      flex-shrink: 0;
+    }
+
+    /* 底部轻柔提示 */
+    #intro-whisper {
+      pointer-events: none;
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: calc(var(--safe-bottom) + 74px);
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      transition: opacity 1.1s ease;
+    }
+
+    #intro-whisper-text {
+      font-size: 11.5px;
+      letter-spacing: 0.15em;
+      padding: 6px 15px;
+      border-radius: 999px;
+      text-align: center;
+      animation: slowPulse 5.2s ease-in-out infinite;
+    }
+
+    @keyframes slowPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.88; }
+    }
+
+    /* 数息模式专属切换 */
+    #breath-subcontrol {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 74px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+    }
+
+    #breath-subcontrol button {
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* 底部法器栏：手机竖屏单行刚好舒展放下 */
+    #bottom-ui {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 14px);
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      padding: 0 10px;
+      pointer-events: none;
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .bottom-dock {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 5px 6px;
+      border-radius: 999px;
+      max-width: 100%;
+    }
+
+    .dock-btn {
+      border: none;
+      background: transparent;
+      color: inherit;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.25s ease, transform 0.15s ease;
+    }
+
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .dock-btn svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.88;
+      flex-shrink: 0;
+    }
+
+    .dock-icon-btn {
+      padding: 7px 8px;
+    }
+
+    .dock-icon-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 15px;
+      background: currentColor;
+      opacity: 0.16;
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    /* 净屏退出按钮 */
+    #exit-zen-btn {
+      position: fixed;
+      top: calc(var(--safe-top) + 16px);
+      right: calc(var(--safe-right) + 16px);
+      z-index: 30;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      cursor: pointer;
+    }
+
+    /* 顶部轻提示 */
+    #soft-toast {
+      pointer-events: none;
+      position: fixed;
+      top: calc(var(--safe-top) + 92px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      white-space: nowrap;
+      max-width: calc(100vw - 32px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 宽屏（平板/电脑）适配 */
+    @media (min-width: 680px) {
+      #top-ui {
+        flex-direction: row;
+        justify-content: space-between;
+        padding: calc(var(--safe-top) + 20px) 28px 0 28px;
+      }
+      .brand-pill { display: flex; }
+      .mode-btn { padding: 5px 14px; font-size: 13px; }
+      .mode-btn .label-full { display: inline; }
+      .mode-btn .label-short { display: none; }
+      #guide-card {
+        top: calc(var(--safe-top) + 74px);
+        right: 28px;
+      }
+      #soft-toast {
+        top: calc(var(--safe-top) + 74px);
+      }
+      .dock-btn { padding: 8px 14px; font-size: 12.5px; }
+      .dock-icon-btn { padding: 8px 10px; }
+      #bottom-ui { bottom: calc(var(--safe-bottom) + 22px); }
+      #intro-whisper, #breath-subcontrol { bottom: calc(var(--safe-bottom) + 86px); }
+    }
+
+    /* 超窄屏微调（< 375px） */
+    @media (max-width: 374px) {
+      .dock-btn { padding: 6px 7px; font-size: 11px; gap: 3px; }
+      .dock-icon-btn { padding: 6px 6px; }
+      .mode-btn { padding: 4px 11px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 全屏宋画水月禅境画布 -->
+  <canvas id="zen-canvas"></canvas>
+
+  <!-- 顶部极简导航 -->
+  <header id="top-ui">
+    <div class="top-row-main">
+      <div class="brand-pill zen-glass">
+        <span class="brand-dot"></span>
+        <span class="font-serif-sc">照见</span>
+      </div>
+
+      <nav class="mode-nav zen-glass">
+        <button onclick="switchMode('observe')" data-mode="observe" class="mode-btn">
+          <span class="label-short">观心</span><span class="label-full">观心 · 照妄</span>
+        </button>
+        <button onclick="switchMode('breath')" data-mode="breath" class="mode-btn">
+          <span class="label-short">数息</span><span class="label-full">数息 · 安般</span>
+        </button>
+        <button onclick="switchMode('stillness')" data-mode="stillness" class="mode-btn">
+          <span class="label-short">听钵</span><span class="label-full">听钵 · 止观</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="top-row-status">
+      <div class="status-pill zen-glass">
+        <span id="stage-dot"></span>
+        <span id="stage-label" class="font-serif-sc">浮云初起</span>
+        <span class="status-sep">|</span>
+        <span id="stat-label">照破 0 念</span>
+      </div>
+
+      <button id="timer-badge" onclick="cycleSitTimer()" class="timer-badge zen-glass hidden" title="切换或关闭静坐计时">
+        <span class="timer-dot"></span>
+        <span id="timer-display">05:00</span>
+      </button>
+
+      <button onclick="toggleGuideCard()" class="guide-btn zen-glass font-serif-sc" title="观心契机">
+        笺
+      </button>
+    </div>
+  </header>
+
+  <!-- 修行小笺说明浮卡 -->
+  <aside id="guide-card" class="zen-glass hidden">
+    <div class="guide-header">
+      <span class="guide-title font-serif-sc">观心契机</span>
+      <button onclick="toggleGuideCard(false)" class="guide-close">×</button>
+    </div>
+    <ul class="guide-list">
+      <li>
+        <span class="guide-star">✦</span>
+        <span><b>不迎不拒 · 照破即化</b>：墨雾妄念浮现时，切忌急躁乱点（越对抗水面越乱）。只需慢下来，<b>轻触或轻按住墨雾</b>，觉知之光便会将其化成微光归于明月。</span>
+      </li>
+      <li>
+        <span class="guide-star">✦</span>
+        <span><b>随息安住（长按水面）</b>：按住空白水面缓缓<b>入息</b>，光雾内聚；松手缓缓<b>出息</b>，一道月华清波拂过全池，浮云自散。</span>
+      </li>
+      <li>
+        <span class="guide-star">✦</span>
+        <span><b>轻叩颂钵 / 轻拨沉香</b>：点击下方「颂钵」听长韵泛音定心；指尖滑过左下香烟，烟缕随风轻旋。</span>
+      </li>
+      <li>
+        <span class="guide-star">✦</span>
+        <span><b>二百一十六则原典法语</b>：内置 216 句佛经禅宗原典法语，不重复随机浮现，离线亦可用；静坐期间屏幕自动常亮不熄。</span>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- 轻柔引导语（随互动渐隐） -->
+  <div id="intro-whisper">
+    <p id="intro-whisper-text" class="zen-glass font-serif-sc">
+      墨雾起时，慢下来轻触即照破 · 长按水面可随息定心
+    </p>
+  </div>
+
+  <!-- 数息模式专属切换 -->
+  <div id="breath-subcontrol" class="zen-glass hidden">
+    <button onclick="setBreathGuide(false)" id="breath-manual-btn">随己息（按住吸 · 松手呼）</button>
+    <button onclick="setBreathGuide(true)" id="breath-auto-btn">慢引导（四六安般息）</button>
+  </div>
+
+  <!-- 底部极简禅意法器栏 -->
+  <footer id="bottom-ui">
+    <div class="bottom-dock zen-glass">
+      <button onclick="strikeSingingBowl(true)" class="dock-btn" title="轻叩铜钵定心">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 11c0 4.5 3.6 8 8 8s8-3.5 8-8H4z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 19h8M12 4v3m-4.5-.5l1.5 2m7.5-2l-1.5 2"/>
+        </svg>
+        <span>颂钵</span>
+      </button>
+
+      <button onclick="cycleRealm()" class="dock-btn" title="切换三境：寒潭月影 / 松烟古刹 / 雪夜空山">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+        </svg>
+        <span id="realm-label">寒潭</span>
+      </button>
+
+      <button onclick="cycleSitTimer()" class="dock-btn" title="一炷香静坐计时（5 / 10 / 15 分）">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 20V10m0-6c-1.2 1.4-1.2 2.8 0 4.2M9 20h6"/>
+        </svg>
+        <span id="timer-btn-label">一炷香</span>
+      </button>
+
+      <button onclick="summonDharmaGatha()" class="dock-btn" title="随机浮现一句观心法语">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+        </svg>
+        <span>法语</span>
+      </button>
+
+      <div class="dock-divider"></div>
+
+      <button onclick="toggleSound()" class="dock-btn dock-icon-btn" title="静音开关">
+        <svg id="icon-sound-on" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+        </svg>
+        <svg id="icon-sound-off" class="hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+        </svg>
+      </button>
+
+      <button onclick="toggleZenMode()" class="dock-btn dock-icon-btn" title="净屏止观">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.6">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- 净屏模式退出按钮 -->
+  <button id="exit-zen-btn" onclick="toggleZenMode()" class="zen-glass hidden">
+    回到界面
+  </button>
+
+  <!-- 极轻顶部提示 -->
+  <div id="soft-toast" class="zen-glass">提示</div>
+
+  <!-- 216 句经典佛学原典法语库 -->
+  <script src="./gathas.js"></script>
+  <script>
+    const DHARMA_GATHAS = (window.DHARMA_GATHAS && window.DHARMA_GATHAS.length > 0)
+      ? window.DHARMA_GATHAS
+      : [{ text: '应无所住，而生其心。', sub: '《金刚经》' }];
+
+    const REALMS = {
+      moon_pond: {
+        name: '寒潭月影',
+        shortName: '寒潭',
+        skyTop: [8, 16, 28],
+        skyMid: [18, 35, 53],
+        horizon: [35, 61, 78],
+        waterTop: [15, 32, 47],
+        waterBot: [6, 13, 22],
+        mtnFar: [26, 48, 65],
+        mtnMid: [18, 35, 50],
+        mtnNear: [12, 24, 37],
+        branchInk: [7, 15, 25],
+        moonCore: [255, 252, 242],
+        moonHalo: [198, 224, 248],
+        goldLight: [252, 224, 158],
+        mistInk: [12, 22, 34],
+        mistText: 'rgba(220, 232, 244, 0.74)',
+        smokeTint: [222, 234, 244],
+        snow: false
+      },
+      temple_incense: {
+        name: '松烟古刹',
+        shortName: '松烟',
+        skyTop: [21, 17, 16],
+        skyMid: [42, 34, 29],
+        horizon: [74, 58, 46],
+        waterTop: [34, 27, 23],
+        waterBot: [14, 11, 10],
+        mtnFar: [58, 46, 39],
+        mtnMid: [43, 34, 28],
+        mtnNear: [28, 22, 18],
+        branchInk: [16, 12, 10],
+        moonCore: [255, 244, 220],
+        moonHalo: [242, 198, 138],
+        goldLight: [255, 214, 132],
+        mistInk: [24, 18, 15],
+        mistText: 'rgba(246, 232, 210, 0.76)',
+        smokeTint: [244, 230, 208],
+        snow: false
+      },
+      snow_mountain: {
+        name: '雪夜空山',
+        shortName: '雪夜',
+        skyTop: [24, 36, 46],
+        skyMid: [46, 64, 76],
+        horizon: [92, 114, 125],
+        waterTop: [38, 56, 67],
+        waterBot: [17, 27, 35],
+        mtnFar: [66, 86, 97],
+        mtnMid: [48, 66, 77],
+        mtnNear: [34, 49, 59],
+        branchInk: [20, 31, 40],
+        moonCore: [254, 255, 252],
+        moonHalo: [212, 234, 244],
+        goldLight: [244, 232, 196],
+        mistInk: [28, 42, 52],
+        mistText: 'rgba(236, 246, 250, 0.78)',
+        smokeTint: [236, 246, 250],
+        snow: true
+      }
+    };
+    const REALM_ORDER = ['moon_pond', 'temple_incense', 'snow_mountain'];
+
+    const LIGHT_THOUGHTS = [
+      '旧事', '明日', '琐事', '疲倦', '浮念', '喧嚣',
+      '走神', '追忆', '计划', '思虑', '微倦', '挂怀'
+    ];
+    const DEEP_THOUGHTS = [
+      '得失', '比较', '执着', '评判', '焦虑', '期待',
+      '急躁', '昏沉', '分别心', '追悔', '我执', '贪求'
+    ];
+
+    const canvas = document.getElementById('zen-canvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let paperPattern = null;
+
+    let currentMode = 'observe';
+    let currentRealmIdx = 0;
+    let currentRealmKey = REALM_ORDER[0];
+    let zenMode = false;
+    let soundEnabled = true;
+    let hasInteracted = false;
+
+    // 屏幕常亮（打坐不熄屏 Wake Lock）
+    let wakeLock = null;
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+          if (!wakeLock) {
+            wakeLock = await navigator.wakeLock.request('screen');
+            wakeLock.addEventListener('release', () => { wakeLock = null; });
+          }
+        }
+      } catch (e) {}
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && hasInteracted) {
+        requestWakeLock();
+      }
+    });
+
+    let curColors = {};
+    function resetColorInterp(realm) {
+      [
+        'skyTop', 'skyMid', 'horizon', 'waterTop', 'waterBot',
+        'mtnFar', 'mtnMid', 'mtnNear', 'branchInk',
+        'moonCore', 'moonHalo', 'goldLight', 'mistInk', 'smokeTint'
+      ].forEach(k => { curColors[k] = [...realm[k]]; });
+    }
+    resetColorInterp(REALMS[currentRealmKey]);
+
+    let clarity = 28;
+    let agitation = 0;
+    let dissolvedCount = 0;
+    let breathCycleCount = 0;
+    let lastStageIdx = 0;
+    let rapidTapTimes = [];
+
+    const breath = {
+      autoGuide: false,
+      active: false,
+      level: 0,
+      phaseLabel: '',
+      autoTimer: 0,
+      originX: 0,
+      originY: 0,
+      inhaleStartedAt: 0
+    };
+
+    const pointer = {
+      down: false,
+      x: 0,
+      y: 0,
+      lastX: 0,
+      lastY: 0,
+      holdingMist: null,
+      downTime: 0
+    };
+
+    const TIMER_PRESETS = [0, 5 * 60, 10 * 60, 15 * 60];
+    let timerPresetIdx = 0;
+    let timerRemaining = 0;
+    let timerActive = false;
+
+    let thoughtMists = [];
+    let lightMotes = [];
+    let waves = [];
+    let smokePuffs = [];
+    let bgClouds = [];
+    let snowFlakes = [];
+    let stars = [];
+    let waterGlimmers = [];
+    let spiritFireflies = [];
+    let valleyMistBands = [];
+    let activeGatha = null;
+
+    // 216 句法语不重复洗牌池
+    const GATHA_DECK_KEY = 'zhaojian_gatha_deck_v3_216';
+    const GATHA_LAST_KEY = 'zhaojian_gatha_last_v3_216';
+    let gathaDeck = [];
+    let lastGathaIdx = -1;
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+      return arr;
+    }
+
+    function initGathaDeck() {
+      const total = DHARMA_GATHAS.length;
+      try {
+        const savedLast = parseInt(localStorage.getItem(GATHA_LAST_KEY), 10);
+        if (!Number.isNaN(savedLast)) lastGathaIdx = savedLast;
+        const raw = localStorage.getItem(GATHA_DECK_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0 && parsed.every(n => Number.isInteger(n) && n >= 0 && n < total)) {
+            gathaDeck = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+
+      gathaDeck = shuffleArray(Array.from({ length: total }, (_, i) => i));
+      if (gathaDeck.length > 1 && gathaDeck[gathaDeck.length - 1] === lastGathaIdx) {
+        const swapIdx = Math.floor(Math.random() * (gathaDeck.length - 1));
+        const tmp = gathaDeck[gathaDeck.length - 1];
+        gathaDeck[gathaDeck.length - 1] = gathaDeck[swapIdx];
+        gathaDeck[swapIdx] = tmp;
+      }
+      saveGathaDeck();
+    }
+
+    function saveGathaDeck() {
+      try {
+        localStorage.setItem(GATHA_DECK_KEY, JSON.stringify(gathaDeck));
+        localStorage.setItem(GATHA_LAST_KEY, String(lastGathaIdx));
+      } catch (e) {}
+    }
+
+    function drawNextRandomGatha() {
+      if (gathaDeck.length === 0) initGathaDeck();
+      const idx = gathaDeck.pop();
+      lastGathaIdx = idx;
+      saveGathaDeck();
+      return DHARMA_GATHAS[idx];
+    }
+
+    let mistSpawnTimer = 2.2;
+    let smokeSpawnTimer = 0;
+
+    // 音频引擎（原汁原味青铜颂钵 + 觉知清音 + 空山微风）
+    let audioCtx = null;
+    let ambientGain = null;
+    let breathGain = null;
+    let breathFilter = null;
+    let audioReady = false;
+
+    function initAudio() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (!audioReady) {
+          setupAmbientAir();
+          audioReady = true;
+        }
+        updateAmbientLevel();
+      } catch (e) {}
+    }
+
+    function setupAmbientAir() {
+      if (!audioCtx) return;
+      const len = audioCtx.sampleRate * 4;
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const out = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.0168980;
+        out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.032;
+        b6 = w * 0.115926;
+      }
+
+      const src1 = audioCtx.createBufferSource();
+      src1.buffer = buf;
+      src1.loop = true;
+      const lp1 = audioCtx.createBiquadFilter();
+      lp1.type = 'lowpass';
+      lp1.frequency.value = 340;
+      ambientGain = audioCtx.createGain();
+      ambientGain.gain.value = 0.0001;
+      src1.connect(lp1);
+      lp1.connect(ambientGain);
+      ambientGain.connect(audioCtx.destination);
+      src1.start();
+
+      const src2 = audioCtx.createBufferSource();
+      src2.buffer = buf;
+      src2.loop = true;
+      breathFilter = audioCtx.createBiquadFilter();
+      breathFilter.type = 'bandpass';
+      breathFilter.frequency.value = 420;
+      breathFilter.Q.value = 1.6;
+      breathGain = audioCtx.createGain();
+      breathGain.gain.value = 0.0001;
+      src2.connect(breathFilter);
+      breathFilter.connect(breathGain);
+      breathGain.connect(audioCtx.destination);
+      src2.start();
+    }
+
+    function updateAmbientLevel() {
+      if (!audioCtx || !ambientGain) return;
+      const now = audioCtx.currentTime;
+      ambientGain.gain.setTargetAtTime(soundEnabled ? 0.12 : 0.0001, now, 0.8);
+    }
+
+    function updateBreathAudio(level, active) {
+      if (!audioCtx || !breathGain || !breathFilter) return;
+      const now = audioCtx.currentTime;
+      if (!soundEnabled) {
+        breathGain.gain.setTargetAtTime(0.0001, now, 0.2);
+        return;
+      }
+      const targetVol = active ? (0.04 + level * 0.11) : (level > 0.04 ? level * 0.07 : 0.0001);
+      const targetFreq = active ? (320 + level * 320) : (260 + level * 180);
+      breathGain.gain.setTargetAtTime(targetVol, now, 0.25);
+      breathFilter.frequency.setTargetAtTime(targetFreq, now, 0.25);
+    }
+
+    const BOWL_FUNDAMENTALS = [174, 196, 216, 240];
+    let bowlIdx = 0;
+    function playSingingBowlSound(intensity = 1.0, freqOverride = null) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const base = freqOverride || BOWL_FUNDAMENTALS[bowlIdx % BOWL_FUNDAMENTALS.length];
+        bowlIdx++;
+
+        const thudOsc = audioCtx.createOscillator();
+        thudOsc.type = 'sine';
+        thudOsc.frequency.setValueAtTime(118, now);
+        thudOsc.frequency.exponentialRampToValueAtTime(52, now + 0.12);
+        const thudGain = audioCtx.createGain();
+        thudGain.gain.setValueAtTime(0.0005, now);
+        thudGain.gain.linearRampToValueAtTime(0.055 * intensity, now + 0.015);
+        thudGain.gain.exponentialRampToValueAtTime(0.0003, now + 0.18);
+        thudOsc.connect(thudGain);
+        thudGain.connect(audioCtx.destination);
+        thudOsc.start(now);
+        thudOsc.stop(now + 0.2);
+
+        const partials = [
+          { ratio: 1.0,   detuneHz: 0,    amp: 0.085, decay: 7.2 },
+          { ratio: 1.0,   detuneHz: 1.15, amp: 0.055, decay: 6.8 },
+          { ratio: 2.756, detuneHz: 0,    amp: 0.036, decay: 5.2 },
+          { ratio: 2.756, detuneHz: 2.1,  amp: 0.022, decay: 4.8 },
+          { ratio: 5.404, detuneHz: 0,    amp: 0.012, decay: 3.1 }
+        ];
+
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(1650, now);
+        lp.frequency.exponentialRampToValueAtTime(520, now + 6.5);
+        lp.connect(audioCtx.destination);
+
+        partials.forEach(p => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(base * p.ratio + p.detuneHz, now);
+
+          const g = audioCtx.createGain();
+          g.gain.setValueAtTime(0.0003, now);
+          g.gain.linearRampToValueAtTime(p.amp * intensity, now + 0.045);
+          g.gain.exponentialRampToValueAtTime(0.0002, now + p.decay);
+
+          osc.connect(g);
+          g.connect(lp);
+          osc.start(now);
+          osc.stop(now + p.decay + 0.15);
+        });
+      } catch (e) {}
+    }
+
+    const CHIME_POOL = [528, 587.33, 659.25, 783.99, 880];
+    let lastChimeIdx = -1;
+    function playAwarenessChime(isDeep = false) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        let idx = Math.floor(Math.random() * CHIME_POOL.length);
+        if (idx === lastChimeIdx) idx = (idx + 2) % CHIME_POOL.length;
+        lastChimeIdx = idx;
+        const f = CHIME_POOL[idx] * (isDeep ? 0.75 : 1);
+
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(1450, now);
+        lp.frequency.exponentialRampToValueAtTime(480, now + 2.8);
+        lp.connect(audioCtx.destination);
+
+        [1, 1.003, 2.0].forEach((mult, i) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f * mult, now);
+          const g = audioCtx.createGain();
+          const peak = i === 2 ? 0.010 : (isDeep ? 0.036 : 0.026);
+          const dur = isDeep ? 3.2 : 2.2;
+          g.gain.setValueAtTime(0.0003, now);
+          g.gain.linearRampToValueAtTime(peak, now + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0002, now + dur);
+          osc.connect(g);
+          g.connect(lp);
+          osc.start(now);
+          osc.stop(now + dur + 0.1);
+        });
+      } catch (e) {}
+    }
+
+    function playWaterTapSound(agitated = false) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const base = agitated ? (210 + Math.random() * 80) : (320 + Math.random() * 110);
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(base * (agitated ? 0.78 : 1.38), now + 0.11);
+
+        const g = audioCtx.createGain();
+        g.gain.setValueAtTime(0.0005, now);
+        g.gain.linearRampToValueAtTime(agitated ? 0.035 : 0.022, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0003, now + 0.24);
+
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      } catch (e) {}
+    }
+
+    function createPaperGrain() {
+      const cv = document.createElement('canvas');
+      cv.width = 160;
+      cv.height = 160;
+      const c = cv.getContext('2d');
+      const img = c.createImageData(160, 160);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const v = 220 + Math.random() * 35;
+        d[i] = v;
+        d[i + 1] = v - 2;
+        d[i + 2] = v - 6;
+        d[i + 3] = Math.random() * 10;
+      }
+      c.putImageData(img, 0, 0);
+      paperPattern = ctx.createPattern(cv, 'repeat');
+    }
+
+    // 布局基准（横竖屏自适应黄金比例）
+    function getSceneMetrics() {
+      const isPortrait = H > W * 1.15;
+      const horizonY = isPortrait ? H * 0.545 : H * 0.56;
+      const moonX = W * 0.5;
+      const moonY = isPortrait ? H * 0.285 : H * 0.27;
+      const moonR = (isPortrait ? Math.min(W * 0.105, H * 0.062) : Math.min(W, H) * 0.080) * (1 + breath.level * 0.055);
+      return { isPortrait, horizonY, moonX, moonY, moonR };
+    }
+
+    class ThoughtMist {
+      constructor(isDeep = false) {
+        this.isDeep = isDeep;
+        const pool = isDeep ? DEEP_THOUGHTS : LIGHT_THOUGHTS;
+        this.word = pool[Math.floor(Math.random() * pool.length)];
+
+        const fromLeft = Math.random() > 0.5;
+        this.x = fromLeft ? -68 : W + 68;
+        // 竖屏下避开顶部导航和底部法器栏
+        this.y = H * (0.20 + Math.random() * 0.48);
+        this.targetY = H * (0.24 + Math.random() * 0.40);
+        this.vx = (fromLeft ? 1 : -1) * (11 + Math.random() * 11);
+        this.vy = (this.targetY - this.y) * 0.03;
+
+        const scale = W < 440 ? 0.92 : 1;
+        this.baseR = (isDeep ? (45 + Math.random() * 11) : (34 + Math.random() * 9)) * scale;
+        this.phase = Math.random() * Math.PI * 2;
+        this.alpha = 0;
+        this.awareness = 0;
+        this.dissolving = false;
+        this.dead = false;
+
+        this.puffs = Array.from({ length: 7 }, (_, i) => {
+          const a = (i / 7) * Math.PI * 2 + Math.random() * 0.6;
+          const dist = i === 0 ? 0 : this.baseR * (0.28 + Math.random() * 0.34);
+          return {
+            ox: Math.cos(a) * dist,
+            oy: Math.sin(a) * dist * 0.68,
+            r: this.baseR * (0.62 + Math.random() * 0.42),
+            wobble: Math.random() * Math.PI * 2
+          };
+        });
+      }
+
+      illuminate(amount) {
+        if (this.dissolving || this.dead) return;
+        this.awareness = Math.min(1, this.awareness + amount);
+        if (this.awareness >= 1) this.dissolveIntoLight();
+      }
+
+      agitatePush(px, py) {
+        const dx = this.x - px;
+        const dy = this.y - py;
+        const d = Math.hypot(dx, dy) || 1;
+        this.vx += (dx / d) * 26;
+        this.vy += (dy / d) * 16;
+      }
+
+      dissolveIntoLight() {
+        if (this.dissolving) return;
+        this.dissolving = true;
+        dissolvedCount++;
+        clarity = Math.min(100, clarity + (this.isDeep ? 7.5 : 4.5));
+        agitation = Math.max(0, agitation - 0.18);
+        updateStageUI();
+
+        playAwarenessChime(this.isDeep);
+        waves.push(new WaterWave(this.x, this.y, true, this.isDeep ? 1.25 : 0.9));
+
+        const { moonX, moonY } = getSceneMetrics();
+        const count = this.isDeep ? 18 : 11;
+        for (let i = 0; i < count; i++) {
+          lightMotes.push(new LightMote(
+            this.x + (Math.random() - 0.5) * this.baseR * 0.9,
+            this.y + (Math.random() - 0.5) * this.baseR * 0.7,
+            moonX + (Math.random() - 0.5) * 40,
+            moonY + (Math.random() - 0.5) * 40
+          ));
+        }
+
+        if (dissolvedCount > 0 && dissolvedCount % 5 === 0) {
+          summonDharmaGatha(true);
+        }
+      }
+
+      update(dt) {
+        this.phase += dt * 1.1;
+        if (this.dissolving) {
+          this.alpha = Math.max(0, this.alpha - dt * 1.6);
+          if (this.alpha <= 0.01) this.dead = true;
+          return;
+        }
+        this.alpha = Math.min(1, this.alpha + dt * 0.55);
+
+        const cx = W * 0.5;
+        const cy = H * 0.36;
+        const pullX = (cx - this.x) * 0.04;
+        const pullY = (cy - this.y) * 0.03;
+        this.vx += pullX * dt * 0.55;
+        this.vy += pullY * dt * 0.45;
+        this.vx *= 0.992;
+        this.vy *= 0.992;
+
+        const maxV = 25;
+        const sp = Math.hypot(this.vx, this.vy);
+        if (sp > maxV) {
+          this.vx = (this.vx / sp) * maxV;
+          this.vy = (this.vy / sp) * maxV;
+        }
+
+        this.x += (this.vx + Math.sin(this.phase) * 5) * dt;
+        this.y += (this.vy + Math.cos(this.phase * 0.8) * 3.5) * dt;
+
+        if (pointer.holdingMist !== this && this.awareness > 0) {
+          this.awareness = Math.max(0, this.awareness - dt * 0.14);
+        }
+      }
+
+      draw(c) {
+        if (this.alpha <= 0.01) return;
+        const [ir, ig, ib] = curColors.mistInk;
+        const [gr, gg, gb] = curColors.goldLight;
+        const aw = this.awareness;
+        const fade = this.alpha;
+
+        c.save();
+        c.translate(this.x, this.y);
+
+        const inkOp = (this.isDeep ? 0.52 : 0.38) * fade * (1 - aw * 0.65);
+        for (const p of this.puffs) {
+          const px = p.ox + Math.sin(this.phase + p.wobble) * 5.5;
+          const py = p.oy + Math.cos(this.phase * 0.85 + p.wobble) * 4.0;
+          const pr = p.r * (1 + aw * 0.18);
+          const g = c.createRadialGradient(px, py, pr * 0.08, px, py, pr);
+          g.addColorStop(0, `rgba(${Math.round(ir)},${Math.round(ig)},${Math.round(ib)},${inkOp})`);
+          g.addColorStop(0.55, `rgba(${Math.round(ir)},${Math.round(ig)},${Math.round(ib)},${inkOp * 0.45})`);
+          g.addColorStop(1, `rgba(${Math.round(ir)},${Math.round(ig)},${Math.round(ib)},0)`);
+          c.fillStyle = g;
+          c.beginPath();
+          c.arc(px, py, pr, 0, Math.PI * 2);
+          c.fill();
+        }
+
+        if (aw > 0.01) {
+          const haloR = this.baseR * (1.2 + aw * 0.6);
+          const hg = c.createRadialGradient(0, 0, 2, 0, 0, haloR);
+          hg.addColorStop(0, `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},${aw * 0.48 * fade})`);
+          hg.addColorStop(0.55, `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},${aw * 0.16 * fade})`);
+          hg.addColorStop(1, `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},0)`);
+          c.fillStyle = hg;
+          c.beginPath();
+          c.arc(0, 0, haloR, 0, Math.PI * 2);
+          c.fill();
+
+          if (this.isDeep && !this.dissolving) {
+            c.beginPath();
+            c.arc(0, 0, this.baseR * 0.72, -Math.PI / 2, -Math.PI / 2 + aw * Math.PI * 2);
+            c.strokeStyle = `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},${0.62 * fade})`;
+            c.lineWidth = 1.6;
+            c.lineCap = 'round';
+            c.stroke();
+          }
+        }
+
+        const textAlpha = fade * (this.isDeep ? 0.84 : 0.68) * (1 - aw * 0.65);
+        if (textAlpha > 0.04) {
+          c.font = `300 ${this.isDeep ? 15 : 13}px "Songti SC", "Noto Serif SC", "STSong", serif`;
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillStyle = aw > 0.25
+            ? `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},${textAlpha + 0.15})`
+            : REALMS[currentRealmKey].mistText.replace(/[\d.]+\)$/, `${textAlpha})`);
+          c.fillText(this.word, 0, 0);
+        }
+
+        c.restore();
+      }
+    }
+
+    class LightMote {
+      constructor(x, y, tx, ty) {
+        this.x = x;
+        this.y = y;
+        this.tx = tx;
+        this.ty = ty;
+        const a = Math.random() * Math.PI * 2;
+        this.vx = Math.cos(a) * (34 + Math.random() * 44);
+        this.vy = Math.sin(a) * (34 + Math.random() * 44);
+        this.age = 0;
+        this.maxAge = 1.9 + Math.random() * 1.1;
+        this.r = 1.5 + Math.random() * 2.1;
+      }
+      update(dt) {
+        this.age += dt;
+        const t = this.age / this.maxAge;
+        const dx = this.tx - this.x;
+        const dy = this.ty - this.y;
+        const pull = 1.8 + t * 5.5;
+        this.vx += dx * pull * dt;
+        this.vy += dy * pull * dt;
+        this.vx *= 0.94;
+        this.vy *= 0.94;
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+      }
+      draw(c) {
+        const t = this.age / this.maxAge;
+        if (t >= 1) return;
+        const a = Math.sin(t * Math.PI) * 0.9;
+        const [gr, gg, gb] = curColors.goldLight;
+        const grad = c.createRadialGradient(this.x, this.y, 0.3, this.x, this.y, this.r * 4.8);
+        grad.addColorStop(0, `rgba(255, 253, 245, ${a})`);
+        grad.addColorStop(0.4, `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},${a * 0.55})`);
+        grad.addColorStop(1, `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},0)`);
+        c.fillStyle = grad;
+        c.beginPath();
+        c.arc(this.x, this.y, this.r * 4.8, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    class WaterWave {
+      constructor(x, y, isGold = false, strength = 1, isBreathWave = false) {
+        this.x = x;
+        this.y = y;
+        this.isGold = isGold;
+        this.isBreathWave = isBreathWave;
+        this.strength = strength;
+        this.age = 0;
+        this.maxAge = isBreathWave ? 2.6 : (isGold ? 2.4 : 1.7);
+        this.maxR = isBreathWave ? Math.max(W, H) * 0.68 : (isGold ? 210 * strength : 102 * strength);
+        this.onWater = !isGold && !isBreathWave && y > H * 0.54;
+      }
+      update(dt) {
+        this.age += dt;
+        if ((this.isBreathWave || (this.isGold && this.strength >= 1.4)) && this.age < this.maxAge * 0.85) {
+          const curR = this.getRadius();
+          for (const m of thoughtMists) {
+            if (m.dissolving || m.dead) continue;
+            const d = Math.hypot(m.x - this.x, m.y - this.y);
+            if (Math.abs(d - curR) < 38) {
+              m.illuminate(dt * (this.isBreathWave ? 2.4 : 1.9));
+            }
+          }
+        }
+      }
+      getRadius() {
+        const t = Math.min(1, this.age / this.maxAge);
+        const ease = 1 - Math.pow(1 - t, 2.5);
+        return 8 + this.maxR * ease;
+      }
+      draw(c) {
+        const t = this.age / this.maxAge;
+        if (t >= 1) return;
+        const r = this.getRadius();
+        const a = Math.pow(1 - t, 1.75) * (this.isBreathWave ? 0.34 : (this.isGold ? 0.42 : 0.30));
+        const [gr, gg, gb] = this.isGold || this.isBreathWave ? curColors.goldLight : curColors.moonHalo;
+
+        c.save();
+        c.translate(this.x, this.y);
+        if (this.onWater) c.scale(1, 0.35);
+
+        c.beginPath();
+        c.arc(0, 0, r, 0, Math.PI * 2);
+        c.strokeStyle = `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},${a})`;
+        c.lineWidth = Math.max(0.6, (1 - t) * (this.isBreathWave ? 3.0 : 2.0));
+        c.stroke();
+
+        if (r > 32) {
+          c.beginPath();
+          c.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+          c.strokeStyle = `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},${a * 0.40})`;
+          c.lineWidth = Math.max(0.4, (1 - t) * 1.1);
+          c.stroke();
+        }
+        c.restore();
+      }
+    }
+
+    class SmokePuff {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 3.5;
+        this.vy = -(20 + Math.random() * 13);
+        this.r = 4.8 + Math.random() * 2.8;
+        this.age = 0;
+        this.maxAge = 5.4 + Math.random() * 1.8;
+        this.phase = Math.random() * Math.PI * 2;
+      }
+      update(dt, t) {
+        this.age += dt;
+        const life = this.age / this.maxAge;
+        const calmFactor = 1 - breath.level * 0.55;
+        const sway = Math.sin(t * 0.85 + this.phase + life * 4.2) * (9 + life * 22) * calmFactor;
+        this.x += (this.vx + sway) * dt;
+        this.y += this.vy * (1 - life * 0.32) * dt;
+        this.vx *= 0.96;
+        this.r += dt * (6.2 + life * 7.5);
+      }
+      draw(c) {
+        const life = this.age / this.maxAge;
+        if (life >= 1) return;
+        const a = Math.sin(life * Math.PI) * 0.088 * (1 - life * 0.45);
+        const [sr, sg, sb] = curColors.smokeTint;
+        const g = c.createRadialGradient(this.x, this.y, 1, this.x, this.y, this.r);
+        g.addColorStop(0, `rgba(${Math.round(sr)},${Math.round(sg)},${Math.round(sb)},${a})`);
+        g.addColorStop(0.55, `rgba(${Math.round(sr)},${Math.round(sg)},${Math.round(sb)},${a * 0.42})`);
+        g.addColorStop(1, `rgba(${Math.round(sr)},${Math.round(sg)},${Math.round(sb)},0)`);
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    function buildBackdropEntities() {
+      stars = Array.from({ length: 40 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H * 0.44,
+        r: 0.55 + Math.random() * 1.05,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      bgClouds = Array.from({ length: 5 }, (_, i) => ({
+        x: (i / 5) * W + Math.random() * 120,
+        y: H * (0.14 + Math.random() * 0.25),
+        rx: 140 + Math.random() * 130,
+        ry: 32 + Math.random() * 24,
+        speed: 3.6 + Math.random() * 4.8
+      }));
+
+      // 山岚水雾漂浮带（柔化远山与水天交界）
+      valleyMistBands = Array.from({ length: 6 }, (_, i) => ({
+        x: (i / 6) * W + Math.random() * 100,
+        yOffset: (Math.random() - 0.5) * 32,
+        rx: Math.max(W * 0.36, 170) + Math.random() * 140,
+        ry: 24 + Math.random() * 22,
+        speed: (i % 2 === 0 ? 1 : -1) * (2.2 + Math.random() * 3.0),
+        alpha: 0.14 + Math.random() * 0.14
+      }));
+
+      snowFlakes = Array.from({ length: 48 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.9 + Math.random() * 1.9,
+        vy: 13 + Math.random() * 18,
+        vx: -5 + Math.random() * 10,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      waterGlimmers = Array.from({ length: 16 }, () => ({
+        x: W * (0.12 + Math.random() * 0.76),
+        y: H * (0.58 + Math.random() * 0.32),
+        phase: Math.random() * Math.PI * 2,
+        r: 1.4 + Math.random() * 1.8
+      }));
+
+      // 澄明境寂光微萤（极少量、极轻柔）
+      spiritFireflies = Array.from({ length: 6 }, () => ({
+        x: W * (0.18 + Math.random() * 0.64),
+        y: H * (0.52 + Math.random() * 0.30),
+        vx: (Math.random() - 0.5) * 5,
+        vy: -(3 + Math.random() * 5),
+        phase: Math.random() * Math.PI * 2,
+        r: 1.4 + Math.random() * 1.4
+      }));
+    }
+
+    function lerpColorArr(cur, target, rate) {
+      for (let i = 0; i < 3; i++) cur[i] += (target[i] - cur[i]) * rate;
+    }
+    function rgbStr(arr, alpha = 1) {
+      return `rgba(${Math.round(arr[0])},${Math.round(arr[1])},${Math.round(arr[2])},${alpha})`;
+    }
+
+    // 丝滑无边界柔光椭圆（彻底杜绝椭圆硬切边）
+    function fillSoftEllipse(c, cx, cy, rx, ry, stops) {
+      if (rx <= 0 || ry <= 0) return;
+      c.save();
+      c.translate(cx, cy);
+      c.scale(rx, ry);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      for (const [pos, col] of stops) g.addColorStop(pos, col);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, 1, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    // 宋画米氏云山：平滑有机剪影 + 多层淡墨晕染 + 山脚化入水雾（彻底告别生硬矢量波浪线）
+    function drawSongInkMountains(horizonY, t) {
+      const layers = [
+        {
+          // 远山：极淡，左右舒缓起伏，中间留出开阔云谷
+          pts: [
+            [-0.08, 0.06], [0.06, 0.105], [0.18, 0.072], [0.30, 0.042],
+            [0.44, 0.016], [0.58, 0.020], [0.72, 0.056], [0.85, 0.095],
+            [0.96, 0.075], [1.08, 0.045]
+          ],
+          color: curColors.mtnFar,
+          peakAlpha: 0.42,
+          mistFade: 0.22,
+          drift: Math.sin(t * 0.08) * 3
+        },
+        {
+          // 中山：宋画不对称构图（左低右略起，虚实相生）
+          pts: [
+            [-0.08, 0.032], [0.05, 0.062], [0.17, 0.048], [0.29, 0.022],
+            [0.46, 0.008], [0.64, 0.018], [0.78, 0.058], [0.90, 0.074],
+            [1.08, 0.036]
+          ],
+          color: curColors.mtnMid,
+          peakAlpha: 0.56,
+          mistFade: 0.14,
+          drift: -Math.sin(t * 0.06) * 2
+        },
+        {
+          // 近坡淡岚：贴近水面的柔墨轻峦
+          pts: [
+            [-0.06, 0.024], [0.09, 0.038], [0.22, 0.020], [0.38, 0.004],
+            [0.62, 0.004], [0.79, 0.028], [0.93, 0.040], [1.06, 0.020]
+          ],
+          color: curColors.mtnNear,
+          peakAlpha: 0.64,
+          mistFade: 0.06,
+          drift: 0
+        }
+      ];
+
+      const isPortrait = H > W * 1.15;
+      const heightScale = isPortrait ? 0.78 : 1.0;
+
+      for (let li = 0; li < layers.length; li++) {
+        const layer = layers[li];
+        const coords = layer.pts.map(([px, py]) => [
+          px * W + layer.drift,
+          horizonY - py * H * heightScale
+        ]);
+
+        // 画两遍柔墨晕染：先画略高略淡的“墨气边缘”，再画主体，边缘自然虚化如宣纸渗墨
+        for (let pass = 0; pass < 2; pass++) {
+          const lift = pass === 0 ? -4.5 : 0;
+          const alphaMul = pass === 0 ? 0.34 : 1.0;
+          const maxPeakY = Math.min(...coords.map(p => p[1])) + lift;
+
+          const grad = ctx.createLinearGradient(0, maxPeakY - 6, 0, horizonY + 12);
+          grad.addColorStop(0, rgbStr(layer.color, layer.peakAlpha * alphaMul));
+          grad.addColorStop(0.62, rgbStr(layer.color, layer.peakAlpha * 0.58 * alphaMul));
+          grad.addColorStop(0.90, rgbStr(curColors.horizon, layer.mistFade * alphaMul));
+          grad.addColorStop(1, rgbStr(curColors.horizon, 0));
+
+          ctx.save();
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(coords[0][0], horizonY + 14);
+          ctx.lineTo(coords[0][0], coords[0][1] + lift);
+
+          // 平滑二次贝塞尔曲线连接每个山峦节点，绝无生硬折角
+          for (let i = 0; i < coords.length - 1; i++) {
+            const xc = (coords[i][0] + coords[i + 1][0]) * 0.5;
+            const yc = (coords[i][1] + coords[i + 1][1]) * 0.5 + lift;
+            ctx.quadraticCurveTo(coords[i][0], coords[i][1] + lift, xc, yc);
+          }
+          const last = coords[coords.length - 1];
+          ctx.lineTo(last[0], last[1] + lift);
+          ctx.lineTo(last[0], horizonY + 14);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // 在远山与中山之间夹一层极轻的山岚烟雾，营造空间纵深
+        if (li === 0 || li === 1) {
+          const fogH = H * (li === 0 ? 0.055 : 0.04);
+          const fog = ctx.createLinearGradient(0, horizonY - fogH, 0, horizonY + 12);
+          fog.addColorStop(0, rgbStr(curColors.horizon, 0));
+          fog.addColorStop(0.55, rgbStr(curColors.horizon, li === 0 ? 0.24 : 0.32));
+          fog.addColorStop(1, rgbStr(curColors.horizon, 0));
+          ctx.fillStyle = fog;
+          ctx.fillRect(0, horizonY - fogH, W, fogH + 12);
+        }
+      }
+
+      // 缓缓流动的山腰云岚（水平淡雾带，彻底无硬边）
+      for (const b of valleyMistBands) {
+        b.x += b.speed * 0.016;
+        if (b.x - b.rx > W + 40) b.x = -b.rx - 40;
+        if (b.x + b.rx < -40) b.x = W + b.rx + 40;
+        const my = horizonY - 12 + b.yOffset;
+        fillSoftEllipse(ctx, b.x, my, b.rx, b.ry, [
+          [0, rgbStr(curColors.horizon, b.alpha * 0.65)],
+          [0.5, rgbStr(curColors.horizon, b.alpha * 0.25)],
+          [1, rgbStr(curColors.horizon, 0)]
+        ]);
+      }
+    }
+
+    // 柔焦完整水中月影（丝滑无硬边：一轮温柔完整的明月随波轻晃、水光自然溶入寒潭）
+    function drawWholeWaterMoon(moonX, refY, moonR, stillness, t) {
+      ctx.save();
+
+      const swayBase = Math.sin(t * 0.78) * (1.8 + (1 - stillness) * 5.2 + agitation * 9);
+      const breathScale = 1 + Math.sin(t * 1.15) * 0.018 + breath.level * 0.04;
+
+      // 1. 丝滑无边界的月华水光底晕（完全溶进深水，绝无椭圆硬框）
+      const glowRx = moonR * (3.1 + stillness * 0.55);
+      const glowRy = moonR * (1.65 + stillness * 0.25);
+      fillSoftEllipse(ctx, moonX + swayBase * 0.45, refY, glowRx, glowRy, [
+        [0, rgbStr(curColors.moonHalo, 0.14 + stillness * 0.12)],
+        [0.42, rgbStr(curColors.moonHalo, 0.055 + stillness * 0.05)],
+        [0.75, rgbStr(curColors.moonHalo, 0.015)],
+        [1, rgbStr(curColors.moonHalo, 0)]
+      ]);
+
+      // 2. 月影下方极轻柔、自然渐隐的水面月华拖影（彻底无硬轮廓，像淡淡月光散进水里）
+      fillSoftEllipse(ctx, moonX + swayBase * 0.75, refY + moonR * 0.95, moonR * 1.25, moonR * 1.35, [
+        [0, rgbStr(curColors.moonHalo, 0.075 + stillness * 0.055)],
+        [0.45, rgbStr(curColors.moonHalo, 0.03 + stillness * 0.02)],
+        [1, rgbStr(curColors.moonHalo, 0)]
+      ]);
+
+      // 3. 完整水中月本体（多层柔焦渐变圆盘，整体随微风缓缓荡漾呼吸）
+      const ghosts = [
+        { ox: swayBase, oy: 0, sx: 1.0, sy: 0.86, a: 0.34 + stillness * 0.38 },
+        {
+          ox: swayBase + Math.sin(t * 1.45 + 1.1) * (2.5 + (1 - stillness) * 7.5 + agitation * 14),
+          oy: 3.5,
+          sx: 1.06 + (1 - stillness) * 0.14,
+          sy: 0.92,
+          a: 0.13 + (1 - stillness) * 0.09
+        },
+        {
+          ox: swayBase - Math.sin(t * 1.25 + 2.3) * (2.0 + (1 - stillness) * 6.5 + agitation * 12),
+          oy: -2.5,
+          sx: 1.04 + (1 - stillness) * 0.10,
+          sy: 0.84,
+          a: 0.09 + stillness * 0.07
+        }
+      ];
+
+      for (const gh of ghosts) {
+        ctx.save();
+        ctx.translate(moonX + gh.ox, refY + gh.oy);
+        ctx.scale(gh.sx * breathScale, gh.sy * breathScale);
+
+        const r = moonR * 1.04;
+        const mg = ctx.createRadialGradient(-r * 0.12, -r * 0.12, r * 0.08, 0, 0, r);
+        mg.addColorStop(0, rgbStr(curColors.moonCore, gh.a));
+        mg.addColorStop(0.58, rgbStr(curColors.moonCore, gh.a * 0.78));
+        mg.addColorStop(0.84, rgbStr(curColors.moonHalo, gh.a * 0.28));
+        mg.addColorStop(1, rgbStr(curColors.moonHalo, 0));
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 4. 几缕极淡、极细的涟漪水波轻轻掠过月影与下方水波（透明丝光，灵动不突兀）
+      const shimmerCount = 5;
+      for (let i = 0; i < shimmerCount; i++) {
+        const phase = t * (0.85 + agitation * 1.5) + i * 1.45;
+        const sy = refY - moonR * 0.35 + (i / (shimmerCount - 1)) * moonR * 1.55 + Math.sin(phase * 0.6) * 2.5;
+        const decay = 1 - (i / shimmerCount) * 0.35;
+        const halfW = moonR * (0.62 + 0.28 * Math.sin(i * 1.2 + 0.6)) * decay * (1 + (1 - stillness) * 0.2);
+        const shiftX = swayBase * 0.6 + Math.sin(phase) * (4 + (1 - stillness) * 9 + agitation * 14);
+        const a = (0.04 + (1 - stillness) * 0.055) * decay * (0.55 + 0.45 * Math.sin(phase * 0.9));
+
+        const lg = ctx.createLinearGradient(moonX + shiftX - halfW, sy, moonX + shiftX + halfW, sy);
+        lg.addColorStop(0, rgbStr(curColors.moonCore, 0));
+        lg.addColorStop(0.5, rgbStr(curColors.moonCore, a));
+        lg.addColorStop(1, rgbStr(curColors.moonCore, 0));
+
+        ctx.strokeStyle = lg;
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(moonX + shiftX - halfW, sy);
+        ctx.quadraticCurveTo(moonX + shiftX, sy + Math.sin(phase) * 1.6, moonX + shiftX + halfW, sy);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // 宋画留白细节：右上角一枝极淡疏松/竹影，随夜风极慢轻摇（克制留白，绝不遮挡画面）
+    function drawInkPineSilhouette(t) {
+      const sway = Math.sin(t * 0.52) * 0.014;
+      const scale = Math.min(W, H) / 420;
+      const anchorX = W + 8;
+      const anchorY = H * 0.13;
+
+      ctx.save();
+      ctx.translate(anchorX, anchorY);
+      ctx.rotate(sway);
+      ctx.strokeStyle = rgbStr(curColors.branchInk, 0.44);
+      ctx.fillStyle = rgbStr(curColors.branchInk, 0.36);
+      ctx.lineCap = 'round';
+
+      // 主斜枝（苍劲柔和的曲线）
+      ctx.lineWidth = 2.6 * scale;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(-48 * scale, 12 * scale, -108 * scale, 46 * scale);
+      ctx.stroke();
+
+      // 细侧枝
+      ctx.lineWidth = 1.5 * scale;
+      ctx.beginPath();
+      ctx.moveTo(-36 * scale, 12 * scale);
+      ctx.quadraticCurveTo(-64 * scale, -2 * scale, -92 * scale, 6 * scale);
+      ctx.moveTo(-64 * scale, 24 * scale);
+      ctx.quadraticCurveTo(-86 * scale, 42 * scale, -116 * scale, 62 * scale);
+      ctx.stroke();
+
+      // 几簇写意松针/墨叶（轻盈半透明扇形簇）
+      const clusters = [
+        { x: -32, y: 8,  r: 18, a: -2.6 },
+        { x: -62, y: 4,  r: 17, a: -2.4 },
+        { x: -90, y: 6,  r: 16, a: -2.7 },
+        { x: -68, y: 26, r: 19, a: -2.2 },
+        { x: -96, y: 40, r: 17, a: -2.5 },
+        { x: -112, y: 56, r: 15, a: -2.3 }
+      ];
+
+      ctx.lineWidth = 0.9 * scale;
+      for (const cl of clusters) {
+        const cx = cl.x * scale;
+        const cy = cl.y * scale;
+        const rad = cl.r * scale;
+        // 淡墨针叶扇
+        for (let k = -4; k <= 4; k++) {
+          const ang = cl.a + k * 0.22;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad * 0.82);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawSkyAndWater(t, dt) {
+      const realm = REALMS[currentRealmKey];
+      Object.keys(curColors).forEach(k => lerpColorArr(curColors[k], realm[k], 0.032));
+
+      const { horizonY, moonX, moonY, moonR } = getSceneMetrics();
+      const clarityNorm = clarity / 100;
+
+      // 1. 天空渐变
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, rgbStr(curColors.skyTop));
+      skyGrad.addColorStop(0.58, rgbStr(curColors.skyMid));
+      skyGrad.addColorStop(1, rgbStr(curColors.horizon));
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, horizonY + 2);
+
+      // 2. 疏星微明
+      const starVis = 0.20 + clarityNorm * 0.52;
+      for (const s of stars) {
+        const tw = (0.45 + 0.55 * Math.sin(t * 1.05 + s.phase)) * starVis;
+        ctx.fillStyle = rgbStr(curColors.moonCore, tw * 0.52);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. 天心明月 + 层次月晕
+      const haloR = moonR * (3.7 + clarityNorm * 2.2 + breath.level * 0.9);
+      const outerHalo = ctx.createRadialGradient(moonX, moonY, moonR * 0.35, moonX, moonY, haloR);
+      outerHalo.addColorStop(0, rgbStr(curColors.moonCore, 0.34 + clarityNorm * 0.22));
+      outerHalo.addColorStop(0.32, rgbStr(curColors.moonHalo, 0.16 + clarityNorm * 0.14));
+      outerHalo.addColorStop(0.68, rgbStr(curColors.moonHalo, 0.04 + clarityNorm * 0.05));
+      outerHalo.addColorStop(1, rgbStr(curColors.moonHalo, 0));
+      ctx.fillStyle = outerHalo;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, haloR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 澄明度高时浮现一圈极淡月华环
+      if (clarityNorm > 0.45) {
+        const ringAlpha = (clarityNorm - 0.45) * 0.16;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, moonR * (2.25 + breath.level * 0.18), 0, Math.PI * 2);
+        ctx.strokeStyle = rgbStr(curColors.moonHalo, ringAlpha);
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.shadowColor = rgbStr(curColors.moonCore, 0.65);
+      ctx.shadowBlur = 24 + clarityNorm * 18;
+      const moonGrad = ctx.createRadialGradient(
+        moonX - moonR * 0.18, moonY - moonR * 0.18, moonR * 0.1,
+        moonX, moonY, moonR
+      );
+      moonGrad.addColorStop(0, rgbStr(curColors.moonCore, 0.98));
+      moonGrad.addColorStop(0.84, rgbStr(curColors.moonCore, 0.90));
+      moonGrad.addColorStop(1, rgbStr(curColors.moonHalo, 0.12));
+      ctx.fillStyle = moonGrad;
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // 淡雅月影肌理
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonR * 0.94, 0, Math.PI * 2);
+      ctx.clip();
+      const maria = ctx.createRadialGradient(moonX + moonR * 0.25, moonY + moonR * 0.1, 2, moonX + moonR * 0.2, moonY + moonR * 0.12, moonR * 0.72);
+      maria.addColorStop(0, rgbStr(curColors.mtnFar, 0.13));
+      maria.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = maria;
+      ctx.fillRect(moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
+      ctx.restore();
+
+      // 4. 淡云缓行（丝滑无硬边）
+      const cloudVis = Math.max(0.05, 0.24 - clarityNorm * 0.17);
+      for (const cl of bgClouds) {
+        cl.x += cl.speed * 0.016;
+        if (cl.x - cl.rx > W + 40) cl.x = -cl.rx - 40;
+        fillSoftEllipse(ctx, cl.x, cl.y, cl.rx, cl.ry, [
+          [0, rgbStr(curColors.skyMid, cloudVis)],
+          [0.52, rgbStr(curColors.horizon, cloudVis * 0.38)],
+          [1, rgbStr(curColors.horizon, 0)]
+        ]);
+      }
+
+      // 5. 宋画水墨远山 + 山岚云雾
+      drawSongInkMountains(horizonY, t);
+
+      // 6. 寒潭水面
+      const waterGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+      waterGrad.addColorStop(0, rgbStr(curColors.horizon, 0.58));
+      waterGrad.addColorStop(0.16, rgbStr(curColors.waterTop));
+      waterGrad.addColorStop(1, rgbStr(curColors.waterBot));
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, horizonY, W, H - horizonY);
+
+      // 水天交界柔雾（彻底消融生硬水平线）
+      const seamGrad = ctx.createLinearGradient(0, horizonY - 38, 0, horizonY + 42);
+      seamGrad.addColorStop(0, rgbStr(curColors.horizon, 0));
+      seamGrad.addColorStop(0.5, rgbStr(curColors.horizon, 0.44));
+      seamGrad.addColorStop(1, rgbStr(curColors.horizon, 0));
+      ctx.fillStyle = seamGrad;
+      ctx.fillRect(0, horizonY - 38, W, 80);
+
+      // 7. 完整柔焦水中月影
+      const refY = horizonY + (horizonY - moonY) * 0.62;
+      const stillness = Math.max(0, Math.min(1, clarityNorm * 0.9 + breath.level * 0.25 - agitation * 0.85));
+      drawWholeWaterMoon(moonX, refY, moonR, stillness, t);
+
+      // 8. 水面微光 + 澄明境寂光微萤
+      if (clarity > 42) {
+        const vis = Math.min(1, (clarity - 42) / 48);
+        for (const g of waterGlimmers) {
+          const a = Math.max(0, Math.sin(t * 1.1 + g.phase)) * 0.48 * vis;
+          if (a < 0.03) continue;
+          const gg = ctx.createRadialGradient(g.x, g.y, 0.3, g.x, g.y, g.r * 5.0);
+          gg.addColorStop(0, rgbStr(curColors.goldLight, a));
+          gg.addColorStop(0.45, rgbStr(curColors.goldLight, a * 0.32));
+          gg.addColorStop(1, rgbStr(curColors.goldLight, 0));
+          ctx.fillStyle = gg;
+          ctx.beginPath();
+          ctx.arc(g.x, g.y, g.r * 5.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 极少量缓缓升腾的寂光微萤
+        for (const f of spiritFireflies) {
+          f.phase += dt * 0.9;
+          f.x += (f.vx + Math.sin(f.phase) * 6) * dt;
+          f.y += f.vy * dt;
+          if (f.y < horizonY - 60) {
+            f.y = H * (0.72 + Math.random() * 0.16);
+            f.x = W * (0.18 + Math.random() * 0.64);
+          }
+          const fa = (0.35 + 0.65 * Math.sin(f.phase * 1.3)) * 0.42 * vis;
+          if (fa <= 0.02) continue;
+          const fg = ctx.createRadialGradient(f.x, f.y, 0.2, f.x, f.y, f.r * 5.5);
+          fg.addColorStop(0, `rgba(255, 250, 232, ${fa})`);
+          fg.addColorStop(0.45, rgbStr(curColors.goldLight, fa * 0.42));
+          fg.addColorStop(1, rgbStr(curColors.goldLight, 0));
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r * 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 9. 右上角一枝淡墨疏松剪影
+      drawInkPineSilhouette(t);
+    }
+
+    function drawIncenseAndSmoke(t, dt) {
+      const ix = W < 640 ? W * 0.12 : W * 0.15;
+      const iy = W < 640 ? H * 0.80 : H * 0.835;
+
+      smokeSpawnTimer += dt;
+      if (smokeSpawnTimer > 0.11) {
+        smokeSpawnTimer = 0;
+        smokePuffs.push(new SmokePuff(ix, iy - 6));
+      }
+
+      for (let i = smokePuffs.length - 1; i >= 0; i--) {
+        smokePuffs[i].update(dt, t);
+        smokePuffs[i].draw(ctx);
+        if (smokePuffs[i].age >= smokePuffs[i].maxAge) smokePuffs.splice(i, 1);
+      }
+
+      ctx.save();
+      const stickGrad = ctx.createLinearGradient(ix, iy, ix, H);
+      stickGrad.addColorStop(0, 'rgba(62, 54, 48, 0.72)');
+      stickGrad.addColorStop(0.55, 'rgba(26, 22, 20, 0.65)');
+      stickGrad.addColorStop(1, 'rgba(10, 12, 16, 0)');
+      ctx.strokeStyle = stickGrad;
+      ctx.lineWidth = 2.0;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ix, iy);
+      ctx.lineTo(ix - 2, H * 0.94);
+      ctx.stroke();
+
+      const glowPulse = 0.75 + 0.25 * Math.sin(t * 2.8) + breath.level * 0.45;
+      const emberHalo = ctx.createRadialGradient(ix, iy, 0.5, ix, iy, 15 * glowPulse);
+      emberHalo.addColorStop(0, 'rgba(255, 224, 168, 0.92)');
+      emberHalo.addColorStop(0.35, 'rgba(242, 118, 66, 0.45)');
+      emberHalo.addColorStop(1, 'rgba(242, 100, 50, 0)');
+      ctx.fillStyle = emberHalo;
+      ctx.beginPath();
+      ctx.arc(ix, iy, 15 * glowPulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFE8C2';
+      ctx.beginPath();
+      ctx.arc(ix, iy, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBreathMandala(t) {
+      const showCenter = currentMode === 'breath';
+      const showTouch = !showCenter && (breath.active || breath.level > 0.04);
+      if (!showCenter && !showTouch) return;
+
+      const bx = showCenter ? W * 0.5 : breath.originX;
+      const by = showCenter ? H * 0.68 : breath.originY;
+      const lv = breath.level;
+      const baseR = showCenter ? 40 : 28;
+      const r = baseR + lv * (showCenter ? 44 : 36);
+      const [gr, gg, gb] = curColors.goldLight;
+      const [hr, hg, hb] = curColors.moonHalo;
+
+      ctx.save();
+      ctx.translate(bx, by);
+
+      const g = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.55);
+      g.addColorStop(0, `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},${0.12 + lv * 0.26})`);
+      g.addColorStop(0.55, `rgba(${Math.round(hr)},${Math.round(hg)},${Math.round(hb)},${0.08 + lv * 0.14})`);
+      g.addColorStop(1, `rgba(${Math.round(hr)},${Math.round(hg)},${Math.round(hb)},0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.55, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${Math.round(gr)},${Math.round(gg)},${Math.round(gb)},${0.28 + lv * 0.42})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (0.64 + 0.04 * Math.sin(t * 2)), 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${Math.round(hr)},${Math.round(hg)},${Math.round(hb)},${0.18 + lv * 0.28})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      const label = breath.phaseLabel || (showCenter ? '按住吸气 · 松手呼气' : '');
+      if (label) {
+        ctx.font = '300 12px "Songti SC", "Noto Serif SC", "STSong", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = `rgba(255, 248, 234, ${0.52 + lv * 0.38})`;
+        ctx.fillText(label, 0, 0);
+      }
+
+      ctx.restore();
+    }
+
+    function drawSnowOverlay(t, dt) {
+      if (!REALMS[currentRealmKey].snow) return;
+      ctx.save();
+      for (const f of snowFlakes) {
+        f.phase += dt * 1.25;
+        f.x += (f.vx + Math.sin(f.phase) * 9) * dt;
+        f.y += f.vy * dt;
+        if (f.y > H + 8) {
+          f.y = -8;
+          f.x = Math.random() * W;
+        }
+        if (f.x < -8) f.x = W + 8;
+        if (f.x > W + 8) f.x = -8;
+
+        const alpha = 0.26 + 0.32 * (0.5 + 0.5 * Math.sin(t * 1.6 + f.phase));
+        const g = ctx.createRadialGradient(f.x, f.y, 0.2, f.x, f.y, f.r * 2.2);
+        g.addColorStop(0, `rgba(248, 252, 255, ${alpha})`);
+        g.addColorStop(1, 'rgba(248, 252, 255, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function splitGathaLines(c, text, maxW) {
+      if (c.measureText(text).width <= maxW && !text.includes('；')) {
+        return [text];
+      }
+      const rawParts = text.includes('；')
+        ? text.split('；').map((seg, i, arr) => (i < arr.length - 1 ? seg + '；' : seg)).filter(Boolean)
+        : [text];
+
+      const lines = [];
+      for (const part of rawParts) {
+        if (c.measureText(part).width <= maxW) {
+          lines.push(part);
+          continue;
+        }
+        const mid = Math.floor(part.length / 2);
+        let splitAt = -1;
+        let bestDist = Infinity;
+        for (let i = 2; i < part.length - 2; i++) {
+          if ('，？。、'.includes(part[i])) {
+            const d = Math.abs(i - mid);
+            if (d < bestDist) { bestDist = d; splitAt = i + 1; }
+          }
+        }
+        if (splitAt > 0) {
+          lines.push(part.slice(0, splitAt), part.slice(splitAt));
+        } else {
+          let cur = '';
+          for (const ch of part) {
+            if (cur && c.measureText(cur + ch).width > maxW) {
+              lines.push(cur);
+              cur = ch;
+            } else {
+              cur += ch;
+            }
+          }
+          if (cur) lines.push(cur);
+        }
+      }
+      return lines;
+    }
+
+    function drawFloatingGatha(dt) {
+      if (!activeGatha) return;
+      activeGatha.age += dt;
+      const t = activeGatha.age / activeGatha.maxAge;
+      if (t >= 1) {
+        activeGatha = null;
+        return;
+      }
+      let alpha = 1;
+      if (t < 0.16) alpha = t / 0.16;
+      else if (t > 0.80) alpha = (1 - t) / 0.20;
+
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = 14;
+
+      const fontSize = W < 640 ? 15 : 18.5;
+      const lineHeight = fontSize * 1.72;
+      ctx.font = `300 ${fontSize}px "Songti SC", "Noto Serif SC", "STSong", serif`;
+
+      const lines = splitGathaLines(ctx, activeGatha.text, Math.min(W * 0.82, 620));
+      const totalH = (lines.length - 1) * lineHeight;
+      const centerY = H * 0.455 - t * 14;
+      const startY = centerY - totalH * 0.5;
+
+      ctx.fillStyle = `rgba(255, 248, 234, ${alpha * 0.90})`;
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, W * 0.5, startY + idx * lineHeight);
+      });
+
+      if (activeGatha.sub) {
+        ctx.font = `300 ${W < 640 ? 11.5 : 12.5}px "Songti SC", "Noto Serif SC", "STSong", serif`;
+        ctx.fillStyle = `rgba(240, 224, 194, ${alpha * 0.62})`;
+        ctx.fillText(`—— ${activeGatha.sub}`, W * 0.5, startY + lines.length * lineHeight + 6);
+      }
+      ctx.restore();
+    }
+
+    let lastTime = 0;
+
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
+      lastTime = now;
+      const t = now * 0.001;
+
+      if (timerActive && timerRemaining > 0) {
+        timerRemaining -= dt;
+        if (timerRemaining <= 0) {
+          timerRemaining = 0;
+          timerActive = false;
+          updateTimerUI();
+          playSingingBowlSound(0.95, 196);
+          const { horizonY } = getSceneMetrics();
+          waves.push(new WaterWave(W * 0.5, horizonY, true, 1.8));
+          setTimeout(() => playSingingBowlSound(0.75, 240), 1900);
+          summonDharmaGatha(true);
+          showToast('一炷香圆满，缓缓回神');
+        } else {
+          updateTimerUI();
+        }
+      }
+
+      agitation = Math.max(0, agitation - dt * 0.26);
+
+      if (currentMode === 'breath' && breath.autoGuide) {
+        const prevT = breath.autoTimer;
+        breath.autoTimer = (breath.autoTimer + dt) % 11.5;
+        const bt = breath.autoTimer;
+        if (bt < 4.0) {
+          breath.level = easeInOutSine(bt / 4.0);
+          breath.phaseLabel = '入息 · 缓缓吸气';
+          updateBreathAudio(breath.level, true);
+        } else if (bt < 5.5) {
+          breath.level = 1;
+          breath.phaseLabel = '止息 · 轻安片刻';
+          updateBreathAudio(0.4, false);
+        } else {
+          if (prevT < 5.5) {
+            waves.push(new WaterWave(W * 0.5, H * 0.68, true, 1.3, true));
+            breathCycleCount++;
+            clarity = Math.min(100, clarity + 4);
+            updateStageUI();
+          }
+          breath.level = 1 - easeInOutSine((bt - 5.5) / 6.0);
+          breath.phaseLabel = '出息 · 缓缓呼气';
+          updateBreathAudio(breath.level, false);
+        }
+      } else {
+        if (breath.active) {
+          breath.level = Math.min(1, breath.level + dt * 0.34);
+          breath.phaseLabel = breath.level > 0.92 ? '止息 · 松手出息' : '入息 · 吸';
+          clarity = Math.min(100, clarity + dt * 2.2);
+          agitation = Math.max(0, agitation - dt * 0.5);
+          updateBreathAudio(breath.level, true);
+        } else {
+          if (breath.level > 0) {
+            breath.level = Math.max(0, breath.level - dt * 0.26);
+            breath.phaseLabel = breath.level > 0.08 ? '出息 · 呼' : '';
+          } else {
+            breath.phaseLabel = '';
+          }
+          updateBreathAudio(breath.level, false);
+        }
+      }
+
+      if (currentMode === 'observe') {
+        mistSpawnTimer -= dt;
+        const activeMists = thoughtMists.filter(m => !m.dissolving && !m.dead).length;
+        const maxMists = clarity > 75 ? 3 : 4;
+        if (mistSpawnTimer <= 0 && activeMists < maxMists) {
+          const isDeep = Math.random() < 0.42;
+          thoughtMists.push(new ThoughtMist(isDeep));
+          mistSpawnTimer = 3.4 + Math.random() * 2.8;
+        }
+        if (activeMists >= 3) {
+          clarity = Math.max(12, clarity - dt * 0.45);
+        }
+      }
+
+      if (pointer.down && pointer.holdingMist) {
+        const m = pointer.holdingMist;
+        if (m.dissolving || m.dead) {
+          pointer.holdingMist = null;
+        } else {
+          m.illuminate(dt * 1.15);
+        }
+      }
+
+      drawSkyAndWater(t, dt);
+      drawIncenseAndSmoke(t, dt);
+
+      for (let i = thoughtMists.length - 1; i >= 0; i--) {
+        thoughtMists[i].update(dt);
+        thoughtMists[i].draw(ctx);
+        if (thoughtMists[i].dead) thoughtMists.splice(i, 1);
+      }
+
+      for (let i = waves.length - 1; i >= 0; i--) {
+        waves[i].update(dt);
+        waves[i].draw(ctx);
+        if (waves[i].age >= waves[i].maxAge) waves.splice(i, 1);
+      }
+
+      for (let i = lightMotes.length - 1; i >= 0; i--) {
+        lightMotes[i].update(dt);
+        lightMotes[i].draw(ctx);
+        if (lightMotes[i].age >= lightMotes[i].maxAge) lightMotes.splice(i, 1);
+      }
+
+      drawBreathMandala(t);
+      drawSnowOverlay(t, dt);
+      drawFloatingGatha(dt);
+
+      if (paperPattern) {
+        ctx.save();
+        ctx.fillStyle = paperPattern;
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function easeInOutSine(x) {
+      return -(Math.cos(Math.PI * x) - 1) / 2;
+    }
+
+    function switchMode(mode) {
+      initAudio();
+      requestWakeLock();
+      currentMode = mode;
+      if (mode !== 'observe') {
+        thoughtMists.forEach(m => { m.dissolving = true; });
+      } else {
+        mistSpawnTimer = 0.8;
+      }
+
+      document.getElementById('breath-subcontrol').classList.toggle('hidden', mode !== 'breath');
+      updateModeButtonsUI();
+      updateStageUI();
+
+      const msgMap = {
+        observe: '观心照妄：轻触墨雾即化流光，切忌急躁对抗',
+        breath: '数息安般：长按水面随己呼吸，亦可开启慢引导',
+        stillness: '听钵止观：万缘放下，唯观水月，听钵定心'
+      };
+      showToast(msgMap[mode]);
+    }
+
+    function setBreathGuide(isAuto) {
+      initAudio();
+      requestWakeLock();
+      breath.autoGuide = isAuto;
+      breath.autoTimer = 0;
+      breath.active = false;
+      updateModeButtonsUI();
+      showToast(isAuto ? '已开启四六安般慢引导' : '已切回随己息（按住吸气，松手呼气）');
+    }
+
+    function strikeSingingBowl(showFeedback = false) {
+      initAudio();
+      requestWakeLock();
+      markInteracted();
+      playSingingBowlSound(1.0);
+      agitation = 0;
+      clarity = Math.min(100, clarity + 5);
+      updateStageUI();
+
+      const { horizonY, moonY } = getSceneMetrics();
+      waves.push(new WaterWave(W * 0.5, horizonY, true, 1.75));
+      waves.push(new WaterWave(W * 0.5, moonY, true, 1.15));
+      if (showFeedback) showToast('一声清钵，万念暂歇');
+    }
+
+    function cycleRealm() {
+      initAudio();
+      currentRealmIdx = (currentRealmIdx + 1) % REALM_ORDER.length;
+      currentRealmKey = REALM_ORDER[currentRealmIdx];
+      const r = REALMS[currentRealmKey];
+      document.getElementById('realm-label').textContent = W < 680 ? r.shortName : r.name;
+      applyThemeUI();
+      showToast(`境随心转 · ${r.name}`);
+    }
+
+    function cycleSitTimer() {
+      initAudio();
+      requestWakeLock();
+      timerPresetIdx = (timerPresetIdx + 1) % TIMER_PRESETS.length;
+      const secs = TIMER_PRESETS[timerPresetIdx];
+      const badge = document.getElementById('timer-badge');
+      const btnLabel = document.getElementById('timer-btn-label');
+
+      if (secs === 0) {
+        timerActive = false;
+        timerRemaining = 0;
+        badge.classList.add('hidden');
+        btnLabel.textContent = '一炷香';
+        showToast('已关闭静坐计时');
+      } else {
+        timerRemaining = secs;
+        timerActive = true;
+        badge.classList.remove('hidden');
+        const mins = Math.round(secs / 60);
+        btnLabel.textContent = `${mins}分香`;
+        updateTimerUI();
+        playSingingBowlSound(0.85, 196);
+        const { horizonY } = getSceneMetrics();
+        waves.push(new WaterWave(W * 0.5, horizonY, true, 1.55));
+        showToast(`静坐 ${mins} 分钟开始，圆满时将轻叩清钵`);
+      }
+    }
+
+    function updateTimerUI() {
+      const m = Math.floor(timerRemaining / 60);
+      const s = Math.floor(timerRemaining % 60);
+      document.getElementById('timer-display').textContent =
+        `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function summonDharmaGatha(silent = false) {
+      initAudio();
+      const item = drawNextRandomGatha();
+      const readDuration = Math.min(11.5, Math.max(7.8, 6.4 + item.text.length * 0.14));
+      activeGatha = { text: item.text, sub: item.sub, age: 0, maxAge: readDuration };
+      if (!silent) playAwarenessChime(false);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      if (soundEnabled) initAudio();
+      updateAmbientLevel();
+      document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+      showToast(soundEnabled ? '已开启颂钵与空山微音' : '已静音');
+    }
+
+    function toggleZenMode() {
+      zenMode = !zenMode;
+      document.getElementById('top-ui').classList.toggle('zen-hidden', zenMode);
+      document.getElementById('bottom-ui').classList.toggle('zen-hidden', zenMode);
+      document.getElementById('breath-subcontrol').classList.toggle('zen-hidden', zenMode);
+      document.getElementById('exit-zen-btn').classList.toggle('hidden', !zenMode);
+      if (zenMode) {
+        toggleGuideCard(false);
+        markInteracted();
+        requestWakeLock();
+      }
+    }
+
+    function toggleGuideCard(force) {
+      const card = document.getElementById('guide-card');
+      const show = typeof force === 'boolean' ? force : card.classList.contains('hidden');
+      card.classList.toggle('hidden', !show);
+    }
+
+    function updateStageUI() {
+      const stages = [
+        { min: 0,  name: '浮云初起', dot: '#94A3B8' },
+        { min: 30, name: '风定水清', dot: '#BAE6FD' },
+        { min: 62, name: '水月澄明', dot: '#FDE68A' },
+        { min: 86, name: '月印千江', dot: '#FFFBEB' }
+      ];
+      let idx = 0;
+      for (let i = stages.length - 1; i >= 0; i--) {
+        if (clarity >= stages[i].min) { idx = i; break; }
+      }
+      if (idx > lastStageIdx) {
+        lastStageIdx = idx;
+        if (idx === 3) {
+          playSingingBowlSound(0.8, 240);
+          summonDharmaGatha(true);
+        }
+      }
+      document.getElementById('stage-label').textContent = stages[idx].name;
+      document.getElementById('stage-dot').style.backgroundColor = stages[idx].dot;
+
+      const statEl = document.getElementById('stat-label');
+      if (currentMode === 'breath') {
+        statEl.textContent = `安般 ${breathCycleCount} 息`;
+      } else if (currentMode === 'stillness') {
+        statEl.textContent = `澄明 ${Math.round(clarity)}%`;
+      } else {
+        statEl.textContent = `照破 ${dissolvedCount} 念`;
+      }
+    }
+
+    function updateModeButtonsUI() {
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === currentMode;
+        btn.style.backgroundColor = active ? 'rgba(252, 232, 186, 0.20)' : 'transparent';
+        btn.style.color = active ? '#FFF8E7' : 'rgba(232, 238, 244, 0.72)';
+        btn.style.fontWeight = active ? '500' : '400';
+      });
+
+      const mBtn = document.getElementById('breath-manual-btn');
+      const aBtn = document.getElementById('breath-auto-btn');
+      if (mBtn && aBtn) {
+        mBtn.style.backgroundColor = !breath.autoGuide ? 'rgba(252, 232, 186, 0.22)' : 'transparent';
+        mBtn.style.color = !breath.autoGuide ? '#FFF8E7' : 'rgba(232, 238, 244, 0.68)';
+        aBtn.style.backgroundColor = breath.autoGuide ? 'rgba(252, 232, 186, 0.22)' : 'transparent';
+        aBtn.style.color = breath.autoGuide ? '#FFF8E7' : 'rgba(232, 238, 244, 0.68)';
+      }
+    }
+
+    function applyThemeUI() {
+      const bg = currentRealmKey === 'temple_incense'
+        ? 'rgba(34, 26, 22, 0.54)'
+        : (currentRealmKey === 'snow_mountain' ? 'rgba(26, 40, 50, 0.50)' : 'rgba(12, 24, 38, 0.48)');
+      const border = currentRealmKey === 'temple_incense'
+        ? 'rgba(246, 218, 174, 0.19)'
+        : 'rgba(206, 228, 246, 0.16)';
+      const text = '#ECF2F7';
+
+      document.querySelectorAll('.zen-glass').forEach(el => {
+        el.style.backgroundColor = bg;
+        el.style.borderColor = border;
+        el.style.color = text;
+      });
+      updateModeButtonsUI();
+    }
+
+    function markInteracted() {
+      if (hasInteracted) return;
+      hasInteracted = true;
+      requestWakeLock();
+      setTimeout(() => {
+        const el = document.getElementById('intro-whisper');
+        if (el) el.style.opacity = '0';
+      }, 4200);
+    }
+
+    function handleResize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const r = REALMS[currentRealmKey];
+      const realmLabel = document.getElementById('realm-label');
+      if (realmLabel) realmLabel.textContent = W < 680 ? r.shortName : r.name;
+      buildBackdropEntities();
+    }
+
+    function findMistAt(x, y) {
+      for (let i = thoughtMists.length - 1; i >= 0; i--) {
+        const m = thoughtMists[i];
+        if (m.dissolving || m.dead) continue;
+        if (Math.hypot(m.x - x, m.y - y) < m.baseR * 1.2) return m;
+      }
+      return null;
+    }
+
+    function releaseManualExhale() {
+      if (!breath.active) return;
+      const heldDuration = (performance.now() - breath.inhaleStartedAt) / 1000;
+      breath.active = false;
+      if (heldDuration > 0.75) {
+        const cx = currentMode === 'breath' ? W * 0.5 : breath.originX;
+        const cy = currentMode === 'breath' ? H * 0.68 : breath.originY;
+        waves.push(new WaterWave(cx, cy, true, 1.35, true));
+        breathCycleCount++;
+        clarity = Math.min(100, clarity + 4.5);
+        updateStageUI();
+        if (breathCycleCount % 3 === 0) playAwarenessChime(false);
+      }
+    }
+
+    function initInteractions() {
+      canvas.addEventListener('pointerdown', e => {
+        initAudio();
+        markInteracted();
+        toggleGuideCard(false);
+
+        const now = performance.now();
+        pointer.down = true;
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.lastX = e.clientX;
+        pointer.lastY = e.clientY;
+        pointer.downTime = now;
+        pointer.holdingMist = null;
+
+        rapidTapTimes.push(now);
+        rapidTapTimes = rapidTapTimes.filter(ts => now - ts < 720);
+        const isFrantic = rapidTapTimes.length >= 4;
+
+        const hitMist = findMistAt(e.clientX, e.clientY);
+
+        if (isFrantic) {
+          agitation = Math.min(1, agitation + 0.35);
+          waves.push(new WaterWave(e.clientX, e.clientY, false, 1.25));
+          playWaterTapSound(true);
+          if (hitMist) hitMist.agitatePush(e.clientX, e.clientY);
+          showToast('越急躁对抗，水面越乱；慢下来，轻触即照破');
+          return;
+        }
+
+        if (hitMist) {
+          if (!hitMist.isDeep) {
+            hitMist.illuminate(1.0);
+          } else {
+            hitMist.illuminate(0.36);
+            pointer.holdingMist = hitMist;
+            playWaterTapSound(false);
+          }
+          return;
+        }
+
+        waves.push(new WaterWave(e.clientX, e.clientY, false, 0.85));
+        playWaterTapSound(false);
+
+        if (!(currentMode === 'breath' && breath.autoGuide)) {
+          breath.active = true;
+          breath.originX = e.clientX;
+          breath.originY = e.clientY;
+          breath.inhaleStartedAt = now;
+        }
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        const dx = e.clientX - pointer.lastX;
+        const dy = e.clientY - pointer.lastY;
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.lastX = e.clientX;
+        pointer.lastY = e.clientY;
+
+        for (const p of smokePuffs) {
+          const d = Math.hypot(p.x - e.clientX, p.y - e.clientY);
+          if (d < 52) {
+            const f = (1 - d / 52) * 1.9;
+            p.vx += dx * f;
+            p.vy += dy * f * 0.35;
+          }
+        }
+
+        if (!pointer.down) return;
+        const hit = findMistAt(e.clientX, e.clientY);
+        if (hit && !pointer.holdingMist) {
+          hit.illuminate(0.18);
+        }
+      });
+
+      const handleUp = () => {
+        pointer.down = false;
+        pointer.holdingMist = null;
+        releaseManualExhale();
+      };
+      window.addEventListener('pointerup', handleUp);
+      window.addEventListener('pointercancel', handleUp);
+
+      window.addEventListener('keydown', e => {
+        if (e.repeat) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          initAudio();
+          markInteracted();
+          if (currentMode === 'breath' && breath.autoGuide) return;
+          breath.active = true;
+          breath.originX = W * 0.5;
+          breath.originY = H * 0.68;
+          breath.inhaleStartedAt = performance.now();
+        } else if (e.key === 'b' || e.key === 'B') {
+          strikeSingingBowl(true);
+        }
+      });
+
+      window.addEventListener('keyup', e => {
+        if (e.code === 'Space') releaseManualExhale();
+      });
+
+      window.addEventListener('resize', handleResize);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('soft-toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2800);
+    }
+
+    // 注册离线可用 + 网络优先更新的 Service Worker（部署到 HTTPS 后自动生效）
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.onload = function () {
+      createPaperGrain();
+      initGathaDeck();
+      handleResize();
+      applyThemeUI();
+      updateStageUI();
+      initInteractions();
+      const ix = W < 640 ? W * 0.12 : W * 0.15;
+      const iy = W < 640 ? H * 0.80 : H * 0.835;
+      for (let i = 0; i < 16; i++) {
+        const sp = new SmokePuff(ix + Math.sin(i * 0.4) * 6, iy - i * 15);
+        sp.age = i * 0.25;
+        smokePuffs.push(sp);
+      }
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
