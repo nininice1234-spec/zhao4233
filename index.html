@@ -1446,9 +1446,10 @@
         const usePool = candidates.length > 0 ? candidates : pool;
         this.word = usePool[Math.floor(Math.random() * usePool.length)];
 
-        let fromLeft = Math.random() > 0.5;
+        let fromLeft = Math.random() < 0.5;
         const side = fromLeft ? 1 : -1;
-        if (side === lastMistSide && sameSideStreak >= 1) {
+        // 完全真随机，仅防止极端连续 4 个同侧，绝不机械左右交替
+        if (side === lastMistSide && sameSideStreak >= 3) {
           fromLeft = !fromLeft;
         }
         const finalSide = fromLeft ? 1 : -1;
@@ -1459,7 +1460,8 @@
         // 竖屏下避开顶部导航和底部法器栏
         this.y = H * (0.20 + Math.random() * 0.48);
         this.targetY = H * (0.24 + Math.random() * 0.40);
-        this.vx = (fromLeft ? 1 : -1) * (11 + Math.random() * 11);
+        // 速度有快有慢，贴近真实念头忽疾忽缓的节奏
+        this.vx = (fromLeft ? 1 : -1) * (8 + Math.random() * 17);
         this.vy = (this.targetY - this.y) * 0.03;
 
         const scale = W < 440 ? 0.92 : 1;
@@ -2518,7 +2520,11 @@
         if (mistSpawnTimer <= 0 && activeMists < maxMists) {
           const isDeep = Math.random() < 0.42;
           thoughtMists.push(new ThoughtMist(isDeep));
-          mistSpawnTimer = 3.4 + Math.random() * 2.8;
+          // 节奏自然无常：有时念头连着涌起（1.4~2.8秒），有时澄静片刻（4.2~7.8秒）
+          const r = Math.random();
+          mistSpawnTimer = r < 0.30
+            ? (1.4 + Math.random() * 1.4)
+            : (r < 0.75 ? (2.8 + Math.random() * 2.4) : (5.0 + Math.random() * 3.0));
         }
         if (activeMists >= 3) {
           clarity = Math.max(12, clarity - dt * 0.45);
