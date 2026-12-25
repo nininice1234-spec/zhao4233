@@ -753,13 +753,42 @@
     };
     const REALM_ORDER = ['moon_pond', 'temple_incense', 'snow_mountain'];
 
+    // 轻盈浮念（日常散乱、喜怒哀乐情绪起伏、对顺逆境的贪恋与攀缘 — 轻触即照破）
     const LIGHT_THOUGHTS = [
-      '旧事', '明日', '琐事', '疲倦', '浮念', '喧嚣',
-      '走神', '追忆', '计划', '思虑', '微倦', '挂怀'
+      // 日常起心动念与思虑攀缘
+      '旧事', '往昔', '追忆', '怀旧', '明日', '来日', '盘算', '筹谋',
+      '计划', '琐事', '尘务', '杂念', '浮念', '走神', '分心', '恍惚',
+      '游思', '幻想', '牵挂', '挂怀', '惦念', '思虑', '多心', '犹豫',
+      '纠结', '动摇', '较真', '求全', '求快', '赶路', '忙碌', '喧嚣',
+      // 顺境情绪与贪欢（不止苦恼，狂喜与得意亦是生灭浮云）
+      '狂喜', '亢奋', '得意', '沾沾自喜', '贪欢', '沉醉', '陶醉', '贪逸',
+      '贪睡', '嘴馋', '猎奇', '炫耀', '好胜', '虚荣', '面子', '贪誉',
+      '喜称', '贪乐', '期盼', '盼望', '希求', '幻想圆满',
+      // 轻度情绪波澜与倦怠
+      '疲倦', '微倦', '困意', '无聊', '厌倦', '倦怠', '麻木', '烦躁',
+      '浮躁', '慌乱', '心慌', '紧张', '憋闷', '郁结', '惆怅', '落寞',
+      '失落', '感伤', '酸楚', '悲伤', '孤单', '微恼', '焦灼', '急躁',
+      // 外境人我与取舍流转
+      '是非', '议论', '眼光', '人我', '取舍', '迎拒', '爱憎', '喜恶',
+      '好丑', '顺逆', '浮华', '名利'
     ];
+
+    // 深沉妄念（佛门根本烦恼、随烦恼、八苦、八风与深层执着 — 轻按片刻缓缓照化）
     const DEEP_THOUGHTS = [
-      '得失', '比较', '执着', '评判', '焦虑', '期待',
-      '急躁', '昏沉', '分别心', '追悔', '我执', '贪求'
+      // 佛门根本烦恼与随烦恼（唯识百法）
+      '贪心', '嗔心', '痴念', '傲慢', '疑心', '我执', '法执', '分别心',
+      '贡高我慢', '嫉妒', '悭贪', '忿怒', '愤怒', '怨恨', '恼怒', '记仇',
+      '猜忌', '偏见', '骄傲', '放逸', '懈怠', '昏沉', '掉举', '散乱',
+      '失念', '害心', '谄曲', '覆藏', '贪爱', '贪求', '贪婪', '沉溺',
+      // 佛门八苦与世间八风
+      '爱别离', '怨憎会', '求不得', '五蕴炽盛', '生老病死',
+      '贪利', '畏衰', '惧毁', '厌讥', '避苦', '八风吹动',
+      // 深层执念与内心苦结
+      '得失', '比较', '攀比', '执着', '评判', '控制欲', '占有欲', '迷恋',
+      '焦虑', '恐惧', '惊惶', '担忧', '追悔', '懊悔', '自责', '愧疚',
+      '委屈', '不甘', '怨怼', '憎恶', '厌弃', '自卑', '讨好', '孤独',
+      '空虚', '迷茫', '无力感', '执迷', '颠倒梦想', '心有挂碍', '求而不得',
+      '放不下', '不肯舍', '意难平', '心不甘', '怕失去'
     ];
 
     const canvas = document.getElementById('zen-canvas');
@@ -1409,7 +1438,10 @@
       constructor(isDeep = false) {
         this.isDeep = isDeep;
         const pool = isDeep ? DEEP_THOUGHTS : LIGHT_THOUGHTS;
-        this.word = pool[Math.floor(Math.random() * pool.length)];
+        const activeWords = new Set(thoughtMists.filter(m => !m.dead).map(m => m.word));
+        const candidates = pool.filter(w => !activeWords.has(w));
+        const usePool = candidates.length > 0 ? candidates : pool;
+        this.word = usePool[Math.floor(Math.random() * usePool.length)];
 
         const fromLeft = Math.random() > 0.5;
         this.x = fromLeft ? -68 : W + 68;
@@ -1561,7 +1593,9 @@
 
         const textAlpha = fade * (this.isDeep ? 0.84 : 0.68) * (1 - aw * 0.65);
         if (textAlpha > 0.04) {
-          c.font = `300 ${this.isDeep ? 15 : 13}px "Songti SC", "Noto Serif SC", "STSong", serif`;
+          const len = this.word.length;
+          const fSize = this.isDeep ? (len >= 4 ? 13 : 14.5) : (len >= 4 ? 12 : 13);
+          c.font = `300 ${fSize}px "Songti SC", "Noto Serif SC", "STSong", serif`;
           c.textAlign = 'center';
           c.textBaseline = 'middle';
           c.fillStyle = aw > 0.25
