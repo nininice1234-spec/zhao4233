@@ -945,15 +945,15 @@
     }
 
     function drawNextRandomGatha() {
-      if (gathaDeck.length === 0) {
-        gathaDeck = shuffleArray(Array.from({ length: allGathas.length }, (_, i) => i));
+      const total = allGathas.length;
+      if (total <= 1) return allGathas[0] || BASE_GATHAS[0];
+      // 真正随缘随机抽取（仅避免连续两次撞同一句，经典法语可随时重逢）
+      let idx = Math.floor(Math.random() * total);
+      if (idx === lastGathaIdx) {
+        idx = (idx + 1 + Math.floor(Math.random() * (total - 1))) % total;
       }
-      const idx = gathaDeck.pop();
       lastGathaIdx = idx;
-      saveGathaDeck();
-      if (gathaDeck.length < 25) {
-        maybeAutoRefillGathas();
-      }
+      try { localStorage.setItem(GATHA_LAST_KEY, String(lastGathaIdx)); } catch (e) {}
       return allGathas[idx] || BASE_GATHAS[0];
     }
 
@@ -1475,7 +1475,7 @@
           ));
         }
 
-        if (dissolvedCount > 0 && dissolvedCount % 5 === 0) {
+        if (dissolvedCount > 0 && dissolvedCount % 6 === 0) {
           summonDharmaGatha(true);
         }
       }
@@ -2619,7 +2619,7 @@
     function summonDharmaGatha(silent = false) {
       initAudio();
       const item = drawNextRandomGatha();
-      const readDuration = Math.min(11.5, Math.max(7.8, 6.4 + item.text.length * 0.14));
+      const readDuration = Math.min(13.0, Math.max(9.2, 7.6 + item.text.length * 0.15));
       activeGatha = { text: item.text, sub: item.sub, age: 0, maxAge: readDuration };
       if (!silent) playAwarenessChime(false);
     }
