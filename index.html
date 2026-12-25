@@ -274,6 +274,73 @@
       flex-shrink: 0;
     }
 
+    .gatha-vault {
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .gatha-vault-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      opacity: 0.82;
+    }
+
+    .gatha-vault-hint {
+      font-size: 11px;
+      opacity: 0.62;
+      line-height: 1.5;
+    }
+
+    .gatha-key-input {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(0, 0, 0, 0.22);
+      color: #ECF2F7;
+      font-size: 11.5px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .gatha-key-input:focus {
+      border-color: rgba(253, 230, 138, 0.45);
+    }
+
+    .gatha-vault-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .gatha-action-btn {
+      flex: 1;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ECF2F7;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background-color 0.25s ease;
+    }
+
+    .gatha-action-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .gatha-action-btn:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
     /* 底部轻柔提示 */
     #intro-whisper {
       pointer-events: none;
@@ -493,8 +560,6 @@
       <div class="status-pill zen-glass">
         <span id="stage-dot"></span>
         <span id="stage-label" class="font-serif-sc">浮云初起</span>
-        <span class="status-sep">|</span>
-        <span id="stat-label">照破 0 念</span>
       </div>
 
       <button id="timer-badge" onclick="cycleSitTimer()" class="timer-badge zen-glass hidden" title="切换或关闭静坐计时">
@@ -529,9 +594,22 @@
       </li>
       <li>
         <span class="guide-star">✦</span>
-        <span><b>二百一十六则原典法语</b>：内置 216 句佛经禅宗原典法语，不重复随机浮现，离线亦可用；静坐期间屏幕自动常亮不熄。</span>
+        <span><b>随缘无限法语</b>：内置 216 句经典原典，离线亦可用；填入 Google 免费 API Key 后，联网时每日悄悄续杯真实经论禅语。</span>
       </li>
     </ul>
+
+    <div class="gatha-vault">
+      <div class="gatha-vault-head">
+        <span class="font-serif-sc">法语藏经</span>
+        <span id="gatha-vault-count">共 216 句</span>
+      </div>
+      <div class="gatha-vault-hint">Google 免费 API Key（仅存本机，可留空）</div>
+      <input id="gemini-key-input" type="password" autocomplete="off" spellcheck="false" class="gatha-key-input">
+      <div class="gatha-vault-actions">
+        <button onclick="saveGeminiKey()" class="gatha-action-btn">保存 Key</button>
+        <button id="refill-gatha-btn" onclick="refillGathasFromGemini(true)" class="gatha-action-btn">再请 30 句</button>
+      </div>
+    </div>
   </aside>
 
   <!-- 轻柔引导语（随互动渐隐） -->
@@ -610,9 +688,10 @@
   <!-- 216 句经典佛学原典法语库 -->
   <script src="./gathas.js"></script>
   <script>
-    const DHARMA_GATHAS = (window.DHARMA_GATHAS && window.DHARMA_GATHAS.length > 0)
+    const BASE_GATHAS = (window.DHARMA_GATHAS && window.DHARMA_GATHAS.length > 0)
       ? window.DHARMA_GATHAS
       : [{ text: '应无所住，而生其心。', sub: '《金刚经》' }];
+    let allGathas = [...BASE_GATHAS];
 
     const REALMS = {
       moon_pond: {
@@ -774,11 +853,57 @@
     let valleyMistBands = [];
     let activeGatha = null;
 
-    // 216 句法语不重复洗牌池
-    const GATHA_DECK_KEY = 'zhaojian_gatha_deck_v3_216';
-    const GATHA_LAST_KEY = 'zhaojian_gatha_last_v3_216';
+    // 无限法语库（本地 216 句 + 本机持久扩展库，上限 5000 句约 0.5MB，零负担）
+    const GATHA_DECK_KEY = 'zhaojian_gatha_deck_v4';
+    const GATHA_LAST_KEY = 'zhaojian_gatha_last_v4';
+    const EXTRA_GATHAS_KEY = 'zhaojian_extra_gathas_v1';
+    const GEMINI_KEY_STORAGE = 'zhaojian_gemini_api_key_v1';
+    const LAST_REFILL_KEY = 'zhaojian_last_refill_ts_v1';
+    const MAX_TOTAL_GATHAS = 5000;
+
+    let extraGathas = [];
     let gathaDeck = [];
     let lastGathaIdx = -1;
+    let isRefillingGathas = false;
+
+    function normalizeGathaText(s) {
+      return String(s || '').replace(/[\s，。；！？、：“”‘’《》【】（）()\-—·]/g, '');
+    }
+
+    function loadExtraGathas() {
+      try {
+        const raw = localStorage.getItem(EXTRA_GATHAS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            extraGathas = parsed.filter(item => item && typeof item.text === 'string' && item.text.trim().length >= 3);
+          }
+        }
+      } catch (e) {
+        extraGathas = [];
+      }
+      rebuildAllGathas();
+    }
+
+    function rebuildAllGathas() {
+      const seen = new Set();
+      const merged = [];
+      const pushUnique = (item) => {
+        const norm = normalizeGathaText(item.text);
+        if (!norm || seen.has(norm)) return;
+        seen.add(norm);
+        merged.push({ text: item.text.trim(), sub: (item.sub || '').trim() });
+      };
+      BASE_GATHAS.forEach(pushUnique);
+      extraGathas.forEach(pushUnique);
+      allGathas = merged;
+      updateVaultCountUI();
+    }
+
+    function updateVaultCountUI() {
+      const el = document.getElementById('gatha-vault-count');
+      if (el) el.textContent = `共 ${allGathas.length} 句`;
+    }
 
     function shuffleArray(arr) {
       for (let i = arr.length - 1; i > 0; i--) {
@@ -791,7 +916,8 @@
     }
 
     function initGathaDeck() {
-      const total = DHARMA_GATHAS.length;
+      loadExtraGathas();
+      const total = allGathas.length;
       try {
         const savedLast = parseInt(localStorage.getItem(GATHA_LAST_KEY), 10);
         if (!Number.isNaN(savedLast)) lastGathaIdx = savedLast;
@@ -823,11 +949,227 @@
     }
 
     function drawNextRandomGatha() {
-      if (gathaDeck.length === 0) initGathaDeck();
+      if (gathaDeck.length === 0) {
+        gathaDeck = shuffleArray(Array.from({ length: allGathas.length }, (_, i) => i));
+      }
       const idx = gathaDeck.pop();
       lastGathaIdx = idx;
       saveGathaDeck();
-      return DHARMA_GATHAS[idx];
+      if (gathaDeck.length < 25) {
+        maybeAutoRefillGathas();
+      }
+      return allGathas[idx] || BASE_GATHAS[0];
+    }
+
+    function loadSavedGeminiKeyUI() {
+      try {
+        const k = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+        const input = document.getElementById('gemini-key-input');
+        if (input && k) input.value = k;
+      } catch (e) {}
+    }
+
+    function saveGeminiKey() {
+      const input = document.getElementById('gemini-key-input');
+      if (!input) return;
+      const val = input.value.trim();
+      try {
+        if (val) {
+          localStorage.setItem(GEMINI_KEY_STORAGE, val);
+          showToast('已保存本机 Key，联网时将自动续杯法语');
+          maybeAutoRefillGathas(true);
+        } else {
+          localStorage.removeItem(GEMINI_KEY_STORAGE);
+          showToast('已清空 Key，将使用本地原典法语');
+        }
+      } catch (e) {}
+    }
+
+    async function fetchWithRetry(url, options, maxRetries = 3) {
+      let lastErr = null;
+      for (let attempt = 0; attempt < maxRetries; attempt++) {
+        try {
+          const res = await fetch(url, options);
+          if (res.status === 429 || res.status === 503) {
+            await new Promise(r => setTimeout(r, 1200 * Math.pow(2, attempt)));
+            continue;
+          }
+          return res;
+        } catch (err) {
+          lastErr = err;
+          await new Promise(r => setTimeout(r, 900 * (attempt + 1)));
+        }
+      }
+      throw lastErr || new Error('网络繁忙');
+    }
+
+    async function discoverFlashModels(apiKey) {
+      const res = await fetchWithRetry(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+        { method: 'GET' },
+        2
+      );
+      if (!res.ok) throw new Error('Key 无效或无法连接');
+      const data = await res.json();
+      const list = Array.isArray(data.models) ? data.models : [];
+      const flashModels = list
+        .filter(m =>
+          m.name &&
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent') &&
+          /gemini.*flash/i.test(m.name) &&
+          !/(tts|image|audio|embedding|live|robotics|computer)/i.test(m.name)
+        )
+        .map(m => m.name.replace(/^models\//, ''));
+
+      // 优先选择最新稳定 Flash 模型
+      flashModels.sort((a, b) => {
+        const score = (name) => {
+          let s = 0;
+          if (/2\.5-flash($|-preview|-0)/.test(name)) s += 100;
+          else if (/2\.0-flash($|-0)/.test(name)) s += 80;
+          else if (/flash-latest/.test(name)) s += 70;
+          if (/lite/.test(name)) s -= 15;
+          if (/exp|thinking/.test(name)) s -= 10;
+          return s;
+        };
+        return score(b) - score(a);
+      });
+
+      return flashModels.length > 0 ? flashModels.slice(0, 3) : ['gemini-2.0-flash'];
+    }
+
+    async function refillGathasFromGemini(manual = false) {
+      if (isRefillingGathas) return;
+      if (!navigator.onLine) {
+        if (manual) showToast('当前离线，暂用本机藏经法语');
+        return;
+      }
+      let apiKey = '';
+      try { apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (e) {}
+      if (!apiKey) {
+        if (manual) showToast('请先在上方填入并保存 Google 免费 API Key');
+        return;
+      }
+
+      isRefillingGathas = true;
+      const btn = document.getElementById('refill-gatha-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '请法中…';
+      }
+
+      try {
+        const models = await discoverFlashModels(apiKey);
+        const themes = [
+          '《金刚经》《心经》《楞严经》《圆觉经》《维摩诘经》原典法句',
+          '《法华经》《华严经》《大般涅槃经》《大乘起信论》《法句经》经典原文',
+          '《六祖坛经》《临济录》《五灯会元》《景德传灯录》《碧岩录》《无门关》禅师法语',
+          '寒山、拾得、王维、苏轼、憨山大师、蕅益大师、弘一大师、虚云老和尚、印光大师、莲池大师真实禅诗与开示',
+          '《阿含经》《大念住经》《中论》《入菩萨行论》《小止观》《菜根谭》静心原典'
+        ];
+        const chosenTheme = themes[Math.floor(Math.random() * themes.length)];
+        const sampleExisting = allGathas.slice(-20).map(g => g.text).join(' / ');
+
+        const prompt = `请提供 30 则历史上真实存在、广为传颂的佛教经典或禅宗祖师原典法语，本次侧重：${chosenTheme}。
+严格要求：
+1. 必须是历史上真实典籍或高僧古德的原句，绝不可杜撰或写现代鸡汤；
+2. 每句简练清净（8~38字为宜），适合静坐观心阅读；
+3. 不要与以下已有句子重复：${sampleExisting}；
+4. 仅返回纯 JSON 数组，不要任何解释文字或代码块标记，格式严格如下：
+[{"text":"法语原文","sub":"出处或禅师名"}]`;
+
+        let rawText = '';
+        for (const model of models) {
+          try {
+            const res = await fetchWithRetry(
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: prompt }] }],
+                  generationConfig: { temperature: 0.9 }
+                })
+              },
+              3
+            );
+            if (!res.ok) continue;
+            const json = await res.json();
+            rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (rawText) break;
+          } catch (e) {}
+        }
+
+        if (!rawText) throw new Error('模型暂忙，稍后再试');
+
+        const cleaned = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const startBracket = cleaned.indexOf('[');
+        const endBracket = cleaned.lastIndexOf(']');
+        if (startBracket === -1 || endBracket === -1) throw new Error('返回格式异常');
+        const items = JSON.parse(cleaned.slice(startBracket, endBracket + 1));
+        if (!Array.isArray(items)) throw new Error('返回格式异常');
+
+        const existingNorms = new Set(allGathas.map(g => normalizeGathaText(g.text)));
+        const added = [];
+        for (const it of items) {
+          if (!it || typeof it.text !== 'string') continue;
+          const t = it.text.trim();
+          const s = typeof it.sub === 'string' ? it.sub.trim() : '';
+          const norm = normalizeGathaText(t);
+          if (t.length < 4 || t.length > 60 || !norm || existingNorms.has(norm)) continue;
+          existingNorms.add(norm);
+          added.push({ text: t, sub: s });
+        }
+
+        if (added.length > 0) {
+          const prevLen = allGathas.length;
+          extraGathas = extraGathas.concat(added);
+          const maxExtra = Math.max(200, MAX_TOTAL_GATHAS - BASE_GATHAS.length);
+          if (extraGathas.length > maxExtra) {
+            extraGathas = extraGathas.slice(extraGathas.length - maxExtra);
+          }
+          try {
+            localStorage.setItem(EXTRA_GATHAS_KEY, JSON.stringify(extraGathas));
+            localStorage.setItem(LAST_REFILL_KEY, String(Date.now()));
+          } catch (e) {}
+
+          rebuildAllGathas();
+          // 将新请来的法语优先洗入未读队列中
+          const newIndices = [];
+          for (let i = prevLen; i < allGathas.length; i++) newIndices.push(i);
+          if (newIndices.length > 0) {
+            gathaDeck = shuffleArray(gathaDeck.concat(newIndices));
+            saveGathaDeck();
+          }
+          if (manual) showToast(`已新请 ${added.length} 句原典法语，藏经增至 ${allGathas.length} 句`);
+        } else if (manual) {
+          showToast('此次未发现新法语，稍后可再试');
+        }
+      } catch (err) {
+        if (manual) showToast('请法未成，请检查网络或 API Key');
+      } finally {
+        isRefillingGathas = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '再请 30 句';
+        }
+      }
+    }
+
+    function maybeAutoRefillGathas(forceCheck = false) {
+      if (!navigator.onLine) return;
+      let apiKey = '';
+      let lastTs = 0;
+      try {
+        apiKey = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+        lastTs = parseInt(localStorage.getItem(LAST_REFILL_KEY) || '0', 10) || 0;
+      } catch (e) {}
+      if (!apiKey) return;
+      const dayMs = 24 * 60 * 60 * 1000;
+      if (forceCheck || (Date.now() - lastTs > dayMs) || gathaDeck.length < 25) {
+        refillGathasFromGemini(false);
+      }
     }
 
     let mistSpawnTimer = 2.2;
@@ -2332,15 +2674,6 @@
       }
       document.getElementById('stage-label').textContent = stages[idx].name;
       document.getElementById('stage-dot').style.backgroundColor = stages[idx].dot;
-
-      const statEl = document.getElementById('stat-label');
-      if (currentMode === 'breath') {
-        statEl.textContent = `安般 ${breathCycleCount} 息`;
-      } else if (currentMode === 'stillness') {
-        statEl.textContent = `澄明 ${Math.round(clarity)}%`;
-      } else {
-        statEl.textContent = `照破 ${dissolvedCount} 念`;
-      }
     }
 
     function updateModeButtonsUI() {
@@ -2552,6 +2885,7 @@
     window.onload = function () {
       createPaperGrain();
       initGathaDeck();
+      loadSavedGeminiKeyUI();
       handleResize();
       applyThemeUI();
       updateStageUI();
@@ -2563,6 +2897,7 @@
         sp.age = i * 0.25;
         smokePuffs.push(sp);
       }
+      setTimeout(() => maybeAutoRefillGathas(false), 3000);
       requestAnimationFrame(animate);
     };
   </script>
