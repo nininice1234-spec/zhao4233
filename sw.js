@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zhaojian-offline-v1';
+const CACHE_NAME = 'zhaojian-offline-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -23,9 +23,12 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// 网络优先（cache: 'no-store' 防旧缓存坑），断网时自动用手机离线缓存兜底
+// 网络优先（cache: 'no-store' 防旧缓存坑），仅缓存本站离线文件，断网自动兜底
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
+
   event.respondWith(
     fetch(event.request, { cache: 'no-store' })
       .then(res => {
