@@ -70,7 +70,7 @@
       display: none !important;
     }
 
-    /* 顶部区域：手机竖屏两层轻盈排布，宽屏自动左右展开 */
+    /* 顶部区域：手机与电脑统一清爽单行，最右角落缩进「笺」 */
     #top-ui {
       position: fixed;
       top: 0;
@@ -79,8 +79,9 @@
       z-index: 20;
       padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 14px) 0 calc(var(--safe-left) + 14px);
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
+      justify-content: space-between;
       gap: 8px;
       pointer-events: none;
       transition: opacity 0.7s ease, transform 0.7s ease;
@@ -89,10 +90,9 @@
     .top-row-main {
       display: flex;
       align-items: center;
-      justify-content: center;
       gap: 10px;
       pointer-events: auto;
-      max-width: 100%;
+      min-width: 0;
     }
 
     .brand-pill {
@@ -116,8 +116,8 @@
     .mode-nav {
       display: flex;
       align-items: center;
-      gap: 3px;
-      padding: 4px;
+      gap: 2px;
+      padding: 3px;
       border-radius: 999px;
     }
 
@@ -125,10 +125,10 @@
       border: none;
       background: transparent;
       color: rgba(232, 238, 244, 0.72);
-      padding: 5px 14px;
+      padding: 5px 12px;
       border-radius: 999px;
       font-size: 12.5px;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.10em;
       cursor: pointer;
       white-space: nowrap;
       transition: background-color 0.35s ease, color 0.35s ease;
@@ -137,12 +137,13 @@
     .mode-btn .label-full { display: none; }
     .mode-btn .label-short { display: inline; }
 
-    .top-row-status {
+    .top-row-right {
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 7px;
+      justify-content: flex-end;
+      gap: 6px;
       pointer-events: auto;
+      flex-shrink: 0;
     }
 
     .status-pill {
@@ -217,7 +218,7 @@
     /* 修行小笺说明浮卡 */
     #guide-card {
       position: fixed;
-      top: calc(var(--safe-top) + 92px);
+      top: calc(var(--safe-top) + 56px);
       right: calc(var(--safe-right) + 14px);
       left: calc(var(--safe-left) + 14px);
       max-width: 320px;
@@ -482,7 +483,7 @@
     #soft-toast {
       pointer-events: none;
       position: fixed;
-      top: calc(var(--safe-top) + 92px);
+      top: calc(var(--safe-top) + 56px);
       left: 50%;
       transform: translateX(-50%);
       z-index: 30;
@@ -556,18 +557,13 @@
       </nav>
     </div>
 
-    <div class="top-row-status">
-      <div class="status-pill zen-glass">
-        <span id="stage-dot"></span>
-        <span id="stage-label" class="font-serif-sc">浮云初起</span>
-      </div>
-
+    <div class="top-row-right">
       <button id="timer-badge" onclick="cycleSitTimer()" class="timer-badge zen-glass hidden" title="切换或关闭静坐计时">
         <span class="timer-dot"></span>
         <span id="timer-display">05:00</span>
       </button>
 
-      <button onclick="toggleGuideCard()" class="guide-btn zen-glass font-serif-sc" title="观心契机">
+      <button onclick="toggleGuideCard()" class="guide-btn zen-glass font-serif-sc" title="观心契机" style="opacity:0.72;">
         笺
       </button>
     </div>
@@ -1074,7 +1070,7 @@
         const prompt = `请提供 30 则历史上真实存在、广为传颂的佛教经典或禅宗祖师原典法语，本次侧重：${chosenTheme}。
 严格要求：
 1. 必须是历史上真实典籍或高僧古德的原句，绝不可杜撰或写现代鸡汤；
-2. 每句简练清净（8~38字为宜），适合静坐观心阅读；
+2. 统一使用简体中文，每句简练清净（8~38字为宜），适合静坐观心阅读；
 3. 不要与以下已有句子重复：${sampleExisting}；
 4. 仅返回纯 JSON 数组，不要任何解释文字或代码块标记，格式严格如下：
 [{"text":"法语原文","sub":"出处或禅师名"}]`;
@@ -2376,23 +2372,25 @@
       ctx.shadowBlur = 14;
 
       const fontSize = W < 640 ? 15 : 18.5;
-      const lineHeight = fontSize * 1.72;
+      const lineHeight = Math.round(fontSize * 1.72);
       ctx.font = `300 ${fontSize}px "Songti SC", "Noto Serif SC", "STSong", serif`;
 
       const lines = splitGathaLines(ctx, activeGatha.text, Math.min(W * 0.82, 620));
       const totalH = (lines.length - 1) * lineHeight;
-      const centerY = H * 0.455 - t * 14;
-      const startY = centerY - totalH * 0.5;
+      // 固定整数像素坐标，只做轻柔淡入淡出，彻底杜绝上下抖动
+      const centerX = Math.round(W * 0.5);
+      const centerY = Math.round(H * 0.45);
+      const startY = Math.round(centerY - totalH * 0.5);
 
       ctx.fillStyle = `rgba(255, 248, 234, ${alpha * 0.90})`;
       lines.forEach((line, idx) => {
-        ctx.fillText(line, W * 0.5, startY + idx * lineHeight);
+        ctx.fillText(line, centerX, startY + idx * lineHeight);
       });
 
       if (activeGatha.sub) {
         ctx.font = `300 ${W < 640 ? 11.5 : 12.5}px "Songti SC", "Noto Serif SC", "STSong", serif`;
         ctx.fillStyle = `rgba(240, 224, 194, ${alpha * 0.62})`;
-        ctx.fillText(`—— ${activeGatha.sub}`, W * 0.5, startY + lines.length * lineHeight + 6);
+        ctx.fillText(`—— ${activeGatha.sub}`, centerX, startY + lines.length * lineHeight + 6);
       }
       ctx.restore();
     }
@@ -2672,8 +2670,10 @@
           summonDharmaGatha(true);
         }
       }
-      document.getElementById('stage-label').textContent = stages[idx].name;
-      document.getElementById('stage-dot').style.backgroundColor = stages[idx].dot;
+      const labelEl = document.getElementById('stage-label');
+      const dotEl = document.getElementById('stage-dot');
+      if (labelEl) labelEl.textContent = stages[idx].name;
+      if (dotEl) dotEl.style.backgroundColor = stages[idx].dot;
     }
 
     function updateModeButtonsUI() {
