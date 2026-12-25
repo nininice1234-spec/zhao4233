@@ -1434,6 +1434,9 @@
       return { isPortrait, horizonY, moonX, moonY, moonR };
     }
 
+    let lastMistSide = 0; // 1 = left, -1 = right, 避免连续从同一侧飘出
+    let sameSideStreak = 0;
+
     class ThoughtMist {
       constructor(isDeep = false) {
         this.isDeep = isDeep;
@@ -1443,7 +1446,15 @@
         const usePool = candidates.length > 0 ? candidates : pool;
         this.word = usePool[Math.floor(Math.random() * usePool.length)];
 
-        const fromLeft = Math.random() > 0.5;
+        let fromLeft = Math.random() > 0.5;
+        const side = fromLeft ? 1 : -1;
+        if (side === lastMistSide && sameSideStreak >= 1) {
+          fromLeft = !fromLeft;
+        }
+        const finalSide = fromLeft ? 1 : -1;
+        if (finalSide === lastMistSide) sameSideStreak++;
+        else { lastMistSide = finalSide; sameSideStreak = 1; }
+
         this.x = fromLeft ? -68 : W + 68;
         // 竖屏下避开顶部导航和底部法器栏
         this.y = H * (0.20 + Math.random() * 0.48);
